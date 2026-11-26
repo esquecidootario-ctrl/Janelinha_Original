@@ -1,0 +1,10 @@
+﻿bin/
+obj/
+.vs/
+*.user
+*.dll
+*.exe
+*.pdb
+log.txt
+publish/
+Duelo Pixelado sob Luz Sombria.png
