@@ -1,1 +1,1 @@
-Basta abri-lo com ALT + A e para fechar: ALT + F
+Simply open it with ALT + A and to close it: ALT + F
