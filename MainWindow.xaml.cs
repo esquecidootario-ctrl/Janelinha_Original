@@ -16,6 +16,8 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
+using Forms = System.Windows.Forms;
+using Drawing = System.Drawing;
 
 namespace MeuDesktop
 {
@@ -43,6 +45,8 @@ namespace MeuDesktop
         private const int HOTKEY_ABRIR = 1; private const int HOTKEY_FECHAR = 2; private const uint MOD_ALT = 0x0001; private const uint VK_A = 0x41; private const uint VK_F = 0x46; private const int WM_HOTKEY = 0x0312;
         private const int SPI_SETDESKWALLPAPER = 20; private const int SPIF_UPDATEINIFILE = 0x01; private const int SPIF_SENDCHANGE = 0x02;
         private HwndSource _source;
+        private Forms.NotifyIcon _tray;
+        private bool _saindoDeVerdade = false;
         private List<Jogo> _todosApps = new();
         private List<Perfil> _perfis = new();
         private Perfil _perfilEditando = null;
@@ -84,6 +88,7 @@ namespace MeuDesktop
                 }
             } catch { }
             AplicarTema(temaSalvo);
+            CriarBandeja();
         }
 
         private string ResolverWallpaper(string caminho)
@@ -163,19 +168,17 @@ namespace MeuDesktop
                 }
                 RadarDesligado();
                 await Task.Delay(400);
-                this.ShowInTaskbar = true;
-                this.WindowState = WindowState.Minimized;
                 RadarCursorLayer.Visibility = Visibility.Collapsed;
                 _fechandoRadar = false;
+                EsconderParaBandeja();
                 return;
             }
-            this.ShowInTaskbar = true;
-            this.WindowState = WindowState.Minimized;
+            EsconderParaBandeja();
         }
 
         private void AbrirJanelinha()
         {
-            if (this.WindowState == WindowState.Normal && this.Visibility == Visibility.Visible && this.IsActive) return;
+            if (this.Visibility == Visibility.Visible && this.WindowState == WindowState.Normal && this.IsActive) return;
             this.Show();
             this.ShowInTaskbar = true;
             this.WindowState = WindowState.Normal;
@@ -183,6 +186,12 @@ namespace MeuDesktop
             this.Focus();
             if (_temaAtual == "RADAR") AbrirJanelinhaRadar();
             else TocarAnimacaoCyberpunk();
+        }
+
+        private void EsconderParaBandeja()
+        {
+            this.Hide();
+            this.ShowInTaskbar = false;
         }
 
         private async void AbrirJanelinhaRadar()
@@ -528,6 +537,38 @@ namespace MeuDesktop
                 handled = true;
             }
             return IntPtr.Zero;
+        }
+        private void CriarBandeja()
+        {
+            _tray = new Forms.NotifyIcon();
+            try { _tray.Icon = Drawing.Icon.ExtractAssociatedIcon(Process.GetCurrentProcess().MainModule.FileName); } catch { }
+            _tray.Visible = true;
+            _tray.Text = "Janelinha - Alt+A abre, Alt+F fecha";
+            _tray.DoubleClick += (s, e) => AbrirJanelinha();
+            var menu = new Forms.ContextMenuStrip();
+            menu.Items.Add("Abrir Janelinha (Alt+A)", null, (s, e) => AbrirJanelinha());
+            menu.Items.Add("Sair", null, (s, e) => SairDeVerdade());
+            _tray.ContextMenuStrip = menu;
+        }
+        private void SairDeVerdade()
+        {
+            _saindoDeVerdade = true;
+            if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
+            System.Windows.Application.Current.Shutdown();
+        }
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        {
+            if (_saindoDeVerdade) { base.OnClosing(e); return; }
+            e.Cancel = true;
+            EsconderParaBandeja();
+        }
+        protected override void OnClosed(EventArgs e)
+        {
+            if (_source != null) _source.RemoveHook(HwndHook);
+            try { UnregisterHotKey(new WindowInteropHelper(this).Handle, HOTKEY_ABRIR); } catch {}
+            try { UnregisterHotKey(new WindowInteropHelper(this).Handle, HOTKEY_FECHAR); } catch {}
+            if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
+            base.OnClosed(e);
         }
         private string Classificar(string nome)
         {
