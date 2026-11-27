@@ -1,16 +1,27 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net6.0-windows</TargetFramework>
-    <Nullable>enable</Nullable>
-    <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms>
-    <AssemblyName>Janelinha</AssemblyName>
-    <Product>Janelinha</Product>
-  </PropertyGroup>
+<PropertyGroup>
+  <OutputType>WinExe</OutputType>
+  <TargetFramework>net6.0-windows</TargetFramework>
+  <Nullable>enable</Nullable>
+  <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms>
+  <AssemblyName>Janelinha</AssemblyName>
+  <Product>Janelinha</Product>
+  <ApplicationIcon>assets\janelinha.ico</ApplicationIcon>
+  <Company>Janelinha</Company>
+  <Description>Janelinha - seu desktop flutuante</Description>
+  <Version>1.0.0</Version>
+</PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="System.Drawing.Common" Version="6.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="assets\**\*.*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="jogos.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('jogos.json')" />
+    <None Include="perfis.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('perfis.json')" />
+    <None Include="tema.txt" CopyToOutputDirectory="PreserveNewest" Condition="Exists('tema.txt')" />
   </ItemGroup>
 
 </Project>

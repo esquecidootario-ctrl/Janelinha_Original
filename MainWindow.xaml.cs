@@ -65,6 +65,8 @@ namespace MeuDesktop
             InitializeComponent();
             CarregarApps(); CarregarPerfis();
             this.Visibility = Visibility.Visible;
+            this.ShowInTaskbar = true;
+            this.WindowState = WindowState.Normal;
             this.MouseLeftButtonDown += (s, e) => { try { this.DragMove(); } catch { } };
             this.MouseMove += MainWindow_MouseMove;
             this.MouseLeave += (s, e) => { RadarCursorLayer.Visibility = Visibility.Collapsed; };
@@ -82,6 +84,23 @@ namespace MeuDesktop
                 }
             } catch { }
             AplicarTema(temaSalvo);
+        }
+
+        private string ResolverWallpaper(string caminho)
+        {
+            if (string.IsNullOrWhiteSpace(caminho)) return "";
+            try
+            {
+                if (File.Exists(caminho)) return Path.GetFullPath(caminho);
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string tentativa1 = Path.Combine(baseDir, caminho);
+                if (File.Exists(tentativa1)) return tentativa1;
+                string tentativa2 = Path.Combine(baseDir, "assets", "wallpapers", Path.GetFileName(caminho));
+                if (File.Exists(tentativa2)) return tentativa2;
+                string tentativa3 = Path.Combine(baseDir, "assets", "wallpapers", caminho);
+                if (File.Exists(tentativa3)) return tentativa3;
+            } catch { }
+            return caminho;
         }
 
         private void MainWindow_MouseMove(object sender, MouseEventArgs e)
@@ -121,7 +140,6 @@ namespace MeuDesktop
 
         private void RadarLigado()
         {
-            // FUNDO ESCURECIDO - SO O FUNDO, SEM MEXER NOS APPS / LINHAS
             MainBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#E60A2A1E"));
             MainBorder.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFE8E8E8"));
             MainBorder.BorderThickness = new Thickness(14);
@@ -145,46 +163,36 @@ namespace MeuDesktop
                 }
                 RadarDesligado();
                 await Task.Delay(400);
-                this.Visibility = Visibility.Hidden;
+                this.ShowInTaskbar = true;
+                this.WindowState = WindowState.Minimized;
                 RadarCursorLayer.Visibility = Visibility.Collapsed;
                 _fechandoRadar = false;
                 return;
             }
-            this.Visibility = Visibility.Hidden;
+            this.ShowInTaskbar = true;
+            this.WindowState = WindowState.Minimized;
         }
 
-        // ===== CORREÇÃO 1 - PORTEIRO DO ALT + A =====
-        // Agora o Alt + A passa por aqui e abre o tema que está selecionado,
-        // não força mais o radar.
         private void AbrirJanelinha()
         {
-            if (this.Visibility == Visibility.Visible) return;
-            this.Visibility = Visibility.Visible;
+            if (this.WindowState == WindowState.Normal && this.Visibility == Visibility.Visible && this.IsActive) return;
+            this.Show();
+            this.ShowInTaskbar = true;
+            this.WindowState = WindowState.Normal;
             this.Activate();
-
-            if (_temaAtual == "RADAR")
-            {
-                AbrirJanelinhaRadar();
-            }
-            else
-            {
-                TocarAnimacaoCyberpunk();
-            }
+            this.Focus();
+            if (_temaAtual == "RADAR") AbrirJanelinhaRadar();
+            else TocarAnimacaoCyberpunk();
         }
 
         private async void AbrirJanelinhaRadar()
         {
-            // ===== CORREÇÃO 2 - TRAVA DE SEGURANÇA =====
-            // Se alguém chamar o radar com outro tema, abre o tema certo
-            // em vez de forçar o radar.
-            if (_temaAtual != "RADAR")
-            {
-                TocarAnimacaoCyberpunk();
-                return;
-            }
+            if (_temaAtual != "RADAR") { TocarAnimacaoCyberpunk(); return; }
             if (_apertandoRadar || _fechandoRadar) return;
             _apertandoRadar = true;
-            this.Visibility = Visibility.Visible;
+            this.Show();
+            this.ShowInTaskbar = true;
+            this.WindowState = WindowState.Normal;
             this.Activate();
             MainBorder.Visibility = Visibility.Visible;
             RadarTopButtonWrap.Visibility = Visibility.Visible;
@@ -211,11 +219,7 @@ namespace MeuDesktop
         {
             try
             {
-                if (_temaAtual == "RADAR")
-                {
-                    AbrirJanelinhaRadar();
-                    return;
-                }
+                if (_temaAtual == "RADAR") { AbrirJanelinhaRadar(); return; }
                 if (_temaAtual == "MIRANHA")
                 {
                     if (_carregandoMiranha) return;
@@ -280,12 +284,7 @@ namespace MeuDesktop
                     MangaOverlay.Visibility = Visibility.Collapsed;
                     MiranhaOverlay.Visibility = Visibility.Collapsed;
                     MainBorder.Opacity = 1;
-                    try
-                    {
-                        var sbSimplesAbrir = (Storyboard)this.FindResource("AnimAbrir");
-                        sbSimplesAbrir.Begin(this, true);
-                    }
-                    catch { }
+                    try { var sbSimplesAbrir = (Storyboard)this.FindResource("AnimAbrir"); sbSimplesAbrir.Begin(this, true); } catch { }
                     return;
                 }
                 if (_temaAtual == "MANGA")
@@ -434,19 +433,9 @@ namespace MeuDesktop
             RadarCursorLayer.Visibility = Visibility.Collapsed;
             this.ForceCursor = tema == "RADAR";
             this.Cursor = tema == "RADAR" ? Cursors.None : Cursors.Arrow;
-            if (tema != "RADAR")
-            {
-                ConteudoPrincipal.Opacity = 1; Sidebar.Opacity = 1;
-            }
-            if (tema == "MIRANHA")
-            {
-                try { var miniTema = (Storyboard)this.FindResource("AnimMiniMiranha"); miniTema.Begin(this, true); } catch { }
-            }
-            if (tema == "RADAR")
-            {
-                RadarDesligado();
-                RadarTopButtonWrap.Visibility = Visibility.Visible;
-            }
+            if (tema != "RADAR") { ConteudoPrincipal.Opacity = 1; Sidebar.Opacity = 1; }
+            if (tema == "MIRANHA") { try { var miniTema = (Storyboard)this.FindResource("AnimMiniMiranha"); miniTema.Begin(this, true); } catch { } }
+            if (tema == "RADAR") { RadarDesligado(); RadarTopButtonWrap.Visibility = Visibility.Visible; }
             if (tema == "ORIGINAL")
             {
                 MainBorder.Visibility = Visibility.Visible;
@@ -518,10 +507,7 @@ namespace MeuDesktop
                 ColocarTelaAtualEmJapones();
                 if (!_traduzindoManga) { _traduzindoManga = true; await Task.Delay(150); await TraduzirTelaAtual(); _traduzindoManga = false; }
             }
-            else
-            {
-                RestaurarPortuguesTotal();
-            }
+            else RestaurarPortuguesTotal();
         }
         private void BtnHome_Click(object sender, RoutedEventArgs e) => MostrarTela("HOME");
         private void BtnJogos_Click(object sender, RoutedEventArgs e) => MostrarTela("JOGOS");
@@ -533,7 +519,6 @@ namespace MeuDesktop
             var helper = new WindowInteropHelper(this); _source = HwndSource.FromHwnd(helper.Handle); _source.AddHook(HwndHook);
             RegisterHotKey(helper.Handle, HOTKEY_ABRIR, MOD_ALT, VK_A); RegisterHotKey(helper.Handle, HOTKEY_FECHAR, MOD_ALT, VK_F);
         }
-        // ===== CORREÇÃO 3 - O ALT + A AGORA CHAMA O PORTEIRO =====
         private IntPtr HwndHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
             if (msg == WM_HOTKEY)
@@ -660,13 +645,25 @@ namespace MeuDesktop
         {
             _perfilEditando = ListaPerfis.SelectedItem as Perfil; if (_perfilEditando == null) return;
             TxtNomePerfil.Text = _perfilEditando.Nome; _wallpaperTemp = _perfilEditando.Wallpaper;
-            ImgPreviewWallpaper.Source = !string.IsNullOrEmpty(_wallpaperTemp) && File.Exists(_wallpaperTemp) ? new BitmapImage(new Uri(_wallpaperTemp)) : null;
+            string resolvido = ResolverWallpaper(_wallpaperTemp);
+            ImgPreviewWallpaper.Source = !string.IsNullOrEmpty(resolvido) && File.Exists(resolvido) ? new BitmapImage(new Uri(resolvido)) : null;
             ListaAppsPerfil.ItemsSource = _todosApps.Select(a => new AppSelecao { Nome = a.Nome, Selecionado = _perfilEditando.Apps.Contains(a.Nome) }).ToList();
         }
         private void BtnEscolherWallpaper_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new OpenFileDialog { Filter = "Imagens|*.jpg;*.jpeg;*.png;*.bmp" };
-            if (dlg.ShowDialog() == true) { _wallpaperTemp = dlg.FileName; ImgPreviewWallpaper.Source = new BitmapImage(new Uri(_wallpaperTemp)); }
+            if (dlg.ShowDialog() != true) return;
+            try
+            {
+                string pastaAssets = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "wallpapers");
+                Directory.CreateDirectory(pastaAssets);
+                string destino = Path.Combine(pastaAssets, Path.GetFileName(dlg.FileName));
+                if (!string.Equals(Path.GetFullPath(dlg.FileName), Path.GetFullPath(destino), StringComparison.OrdinalIgnoreCase))
+                    File.Copy(dlg.FileName, destino, true);
+                _wallpaperTemp = "assets/wallpapers/" + Path.GetFileName(dlg.FileName);
+                ImgPreviewWallpaper.Source = new BitmapImage(new Uri(destino));
+            }
+            catch { _wallpaperTemp = dlg.FileName; ImgPreviewWallpaper.Source = new BitmapImage(new Uri(_wallpaperTemp)); }
         }
         private void BtnSalvarPerfil_Click(object sender, RoutedEventArgs e)
         {
@@ -681,8 +678,9 @@ namespace MeuDesktop
         {
             if (_perfilEditando == null) return;
             BtnSalvarPerfil_Click(sender, e); _perfilAtivo = _perfilEditando;
-            if (!string.IsNullOrEmpty(_perfilEditando.Wallpaper) && File.Exists(_perfilEditando.Wallpaper))
-                SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, _perfilEditando.Wallpaper, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
+            string wp = ResolverWallpaper(_perfilEditando.Wallpaper);
+            if (!string.IsNullOrEmpty(wp) && File.Exists(wp))
+                SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, wp, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
             AtualizarHome(); MostrarTela("HOME");
         }
         private void BtnExcluirPerfil_Click(object sender, RoutedEventArgs e)
