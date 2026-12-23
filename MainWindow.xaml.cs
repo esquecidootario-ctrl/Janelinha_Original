@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -67,6 +67,7 @@ namespace MeuDesktop
             bool criadoNovo; _mutex = new Mutex(true, "MeuDesktopUnico", out criadoNovo);
             if (!criadoNovo) { Application.Current.Shutdown(); return; }
             InitializeComponent();
+            CriarBandeja();
             CarregarApps(); CarregarPerfis();
             this.Visibility = Visibility.Visible;
             this.ShowInTaskbar = true;
@@ -88,7 +89,6 @@ namespace MeuDesktop
                 }
             } catch { }
             AplicarTema(temaSalvo);
-            CriarBandeja();
         }
 
         private string ResolverWallpaper(string caminho)
@@ -540,15 +540,31 @@ namespace MeuDesktop
         }
         private void CriarBandeja()
         {
+            if (_tray != null) return;
             _tray = new Forms.NotifyIcon();
-            try { _tray.Icon = Drawing.Icon.ExtractAssociatedIcon(Process.GetCurrentProcess().MainModule.FileName); } catch { }
-            _tray.Visible = true;
+            _tray.Icon = CarregarIconeBandeja();
             _tray.Text = "Janelinha - Alt+A abre, Alt+F fecha";
             _tray.DoubleClick += (s, e) => AbrirJanelinha();
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("Abrir Janelinha (Alt+A)", null, (s, e) => AbrirJanelinha());
             menu.Items.Add("Sair", null, (s, e) => SairDeVerdade());
             _tray.ContextMenuStrip = menu;
+            _tray.Visible = true;
+        }
+        private Drawing.Icon CarregarIconeBandeja()
+        {
+            try
+            {
+                string caminho = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "janelinha.ico");
+                if (File.Exists(caminho)) return new Drawing.Icon(caminho);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Não consegui carregar o ícone da bandeja:\n" + ex.Message,
+                    "Janelinha", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            try { return Drawing.Icon.ExtractAssociatedIcon(Process.GetCurrentProcess().MainModule.FileName); }
+            catch { return Drawing.SystemIcons.Application; }
         }
         private void SairDeVerdade()
         {
