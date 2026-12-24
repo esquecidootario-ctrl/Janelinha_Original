@@ -42,7 +42,7 @@ namespace MeuDesktop
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
         private struct SHFILEINFO { public IntPtr hIcon; public int iIcon; public uint dwAttributes; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string szDisplayName; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)] public string szTypeName; }
         private const uint SHGFI_ICON = 0x100; private const uint SHGFI_LARGEICON = 0x0;
-        private const int HOTKEY_ABRIR = 1; private const int HOTKEY_FECHAR = 2; private const uint MOD_ALT = 0x0001; private const uint VK_A = 0x41; private const uint VK_F = 0x46; private const int WM_HOTKEY = 0x0312;
+        private const int HOTKEY_ABRIR = 1; private const int HOTKEY_FECHAR = 2; private const int HOTKEY_MINIMIZAR = 3; private const uint MOD_ALT = 0x0001; private const uint VK_A = 0x41; private const uint VK_F = 0x46; private const uint VK_M = 0x4D; private const int WM_HOTKEY = 0x0312;
         private const int SPI_SETDESKWALLPAPER = 20; private const int SPIF_UPDATEINIFILE = 0x01; private const int SPIF_SENDCHANGE = 0x02;
         private HwndSource _source;
         private Forms.NotifyIcon _tray;
@@ -193,6 +193,12 @@ namespace MeuDesktop
         {
             this.Hide();
             this.ShowInTaskbar = false;
+        }
+
+        private void MinimizarJanelinha()
+        {
+            this.ShowInTaskbar = true;
+            this.WindowState = WindowState.Minimized;
         }
 
         private async void AbrirJanelinhaRadar()
@@ -527,7 +533,7 @@ namespace MeuDesktop
         {
             base.OnSourceInitialized(e);
             var helper = new WindowInteropHelper(this); _source = HwndSource.FromHwnd(helper.Handle); _source.AddHook(HwndHook);
-            RegisterHotKey(helper.Handle, HOTKEY_ABRIR, MOD_ALT, VK_A); RegisterHotKey(helper.Handle, HOTKEY_FECHAR, MOD_ALT, VK_F);
+            RegisterHotKey(helper.Handle, HOTKEY_ABRIR, MOD_ALT, VK_A); RegisterHotKey(helper.Handle, HOTKEY_FECHAR, MOD_ALT, VK_F); RegisterHotKey(helper.Handle, HOTKEY_MINIMIZAR, MOD_ALT, VK_M);
         }
         private IntPtr HwndHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
@@ -535,6 +541,7 @@ namespace MeuDesktop
             {
                 if (wParam.ToInt32() == HOTKEY_ABRIR) { AbrirJanelinha(); }
                 else if (wParam.ToInt32() == HOTKEY_FECHAR) { FecharJanelinha(); }
+                else if (wParam.ToInt32() == HOTKEY_MINIMIZAR) { MinimizarJanelinha(); }
                 handled = true;
             }
             return IntPtr.Zero;
@@ -544,10 +551,11 @@ namespace MeuDesktop
             if (_tray != null) return;
             _tray = new Forms.NotifyIcon();
             _tray.Icon = CarregarIconeBandeja();
-            _tray.Text = "Janelinha - Alt+A abre, Alt+F fecha";
+            _tray.Text = "Janelinha - Alt+A abre, Alt+M minimiza, Alt+F fecha";
             _tray.DoubleClick += (s, e) => AbrirJanelinha();
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("Abrir Janelinha (Alt+A)", null, (s, e) => AbrirJanelinha());
+            menu.Items.Add("Minimizar (Alt+M)", null, (s, e) => MinimizarJanelinha());
             menu.Items.Add("Sair", null, (s, e) => SairDeVerdade());
             _tray.ContextMenuStrip = menu;
             _tray.Visible = true;
@@ -601,6 +609,7 @@ namespace MeuDesktop
             if (_source != null) _source.RemoveHook(HwndHook);
             try { UnregisterHotKey(new WindowInteropHelper(this).Handle, HOTKEY_ABRIR); } catch {}
             try { UnregisterHotKey(new WindowInteropHelper(this).Handle, HOTKEY_FECHAR); } catch {}
+            try { UnregisterHotKey(new WindowInteropHelper(this).Handle, HOTKEY_MINIMIZAR); } catch {}
             if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
             base.OnClosed(e);
         }
@@ -700,6 +709,7 @@ namespace MeuDesktop
             _todosApps.Remove(app); SalvarApps(); AtualizarHome(); AtualizarJogos(); AtualizarApps();
         }
         private void BotaoFechar_Click(object sender, RoutedEventArgs e) => FecharJanelinha();
+        private void BotaoMinimizar_Click(object sender, RoutedEventArgs e) => MinimizarJanelinha();
         private void BotaoAdicionar_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new OpenFileDialog { Filter = "Apps (*.exe;*.lnk)|*.exe;*.lnk|Todos|*.*" };
