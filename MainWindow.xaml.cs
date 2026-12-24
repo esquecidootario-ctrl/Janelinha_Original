@@ -89,6 +89,7 @@ namespace MeuDesktop
                 }
             } catch { }
             AplicarTema(temaSalvo);
+            GarantirInicializacao();
         }
 
         private string ResolverWallpaper(string caminho)
@@ -565,6 +566,23 @@ namespace MeuDesktop
             }
             try { return Drawing.Icon.ExtractAssociatedIcon(Process.GetCurrentProcess().MainModule.FileName); }
             catch { return Drawing.SystemIcons.Application; }
+        }
+        private void GarantirInicializacao()
+        {
+            try
+            {
+                using (var chave = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))
+                {
+                    string caminho = "\"" + Process.GetCurrentProcess().MainModule.FileName + "\"";
+                    if ((chave.GetValue("Janelinha") as string) != caminho)
+                        chave.SetValue("Janelinha", caminho);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Não consegui anotar o Janelinha na inicialização do Windows:\n" + ex.Message,
+                    "Janelinha", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
         private void SairDeVerdade()
         {
