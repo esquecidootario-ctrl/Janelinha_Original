@@ -533,7 +533,14 @@ namespace MeuDesktop
         {
             base.OnSourceInitialized(e);
             var helper = new WindowInteropHelper(this); _source = HwndSource.FromHwnd(helper.Handle); _source.AddHook(HwndHook);
-            RegisterHotKey(helper.Handle, HOTKEY_ABRIR, MOD_ALT, VK_A); RegisterHotKey(helper.Handle, HOTKEY_FECHAR, MOD_ALT, VK_F); RegisterHotKey(helper.Handle, HOTKEY_MINIMIZAR, MOD_ALT, VK_M);
+            var falhas = new List<string>();
+            if (!RegisterHotKey(helper.Handle, HOTKEY_ABRIR, MOD_ALT, VK_A)) falhas.Add("Alt+A (abrir)");
+            if (!RegisterHotKey(helper.Handle, HOTKEY_FECHAR, MOD_ALT, VK_F)) falhas.Add("Alt+F (fechar)");
+            if (!RegisterHotKey(helper.Handle, HOTKEY_MINIMIZAR, MOD_ALT, VK_M)) falhas.Add("Alt+M (minimizar)");
+            if (falhas.Count > 0)
+                MessageBox.Show("Não consegui registrar este(s) atalho(s):\n\n" + string.Join("\n", falhas) +
+                    "\n\nProvavelmente outro programa já está usando. O Janelinha continua funcionando pelo ícone na bandeja e pelos botões da janela.",
+                    "Janelinha - atalho ocupado", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         private IntPtr HwndHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
