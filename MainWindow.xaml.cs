@@ -61,12 +61,16 @@ namespace MeuDesktop
         private bool _apertandoRadar = false;
         private bool _fechandoRadar = false;
         private List<Border> _miranhaTicks = new();
+        private uint _vkAbrir = VK_A; private uint _vkFechar = VK_F; private uint _vkMinimizar = VK_M;
+        private uint _pendAbrir = VK_A; private uint _pendFechar = VK_F; private uint _pendMinimizar = VK_M;
+        private Forms.ToolStripMenuItem _menuAbrir; private Forms.ToolStripMenuItem _menuMinimizar;
 
         public MainWindow()
         {
             bool criadoNovo; _mutex = new Mutex(true, "MeuDesktopUnico", out criadoNovo);
             if (!criadoNovo) { Application.Current.Shutdown(); return; }
             InitializeComponent();
+            CarregarAtalhos();
             CriarBandeja();
             CarregarApps(); CarregarPerfis();
             this.Visibility = Visibility.Visible;
@@ -408,7 +412,7 @@ namespace MeuDesktop
 
         private void RestaurarPortuguesTotal()
         {
-            TxtTitulo.Text = _telaAtual == "JOGOS" ? "JOGOS" : _telaAtual == "APPS" ? "OUTROS APPS" : _telaAtual == "PERFIS" ? "PERFIS DE WALLPAPER" : "HOME";
+            TxtTitulo.Text = _telaAtual == "JOGOS" ? "JOGOS" : _telaAtual == "APPS" ? "OUTROS APPS" : _telaAtual == "PERFIS" ? "PERFIS DE WALLPAPER" : _telaAtual == "CONFIG" ? "CONFIGURAÇÕES" : "HOME";
             TxtPerfilAtual.Text = _perfilAtivo != null ? $"Perfil: {_perfilAtivo.Nome} • {_perfilAtivo.Apps.Count} apps" : $"Todos os apps • {_todosApps.Count} apps";
             SubJogos.Content = "MEUS JOGOS"; SubLojas.Content = "LOJAS"; SubFerramentas.Content = "FERRAMENTAS P/ JOGAR"; BtnAddJogos.Content = "+ ADICIONAR";
             SubDiario.Content = "USO DIÁRIO"; SubRaro.Content = "QUASE NÃO USO"; BtnAddApps.Content = "+ ADICIONAR";
@@ -441,8 +445,6 @@ namespace MeuDesktop
             if (tema != "MANGA") RestaurarPortuguesTotal();
             else RestaurarPortuguesTemas();
             AplicarCoresTexto(tema == "MANGA");
-            TxtMiranhaVersao.Visibility = tema == "MIRANHA" ? Visibility.Visible : Visibility.Collapsed;
-            TxtRadarVersao.Visibility = tema == "RADAR" ? Visibility.Visible : Visibility.Collapsed;
             MiniMiranhaBall.Visibility = tema == "MIRANHA" ? Visibility.Visible : Visibility.Collapsed;
             RadarLayer.Visibility = tema == "RADAR" ? Visibility.Visible : Visibility.Collapsed;
             RadarTopButtonWrap.Visibility = tema == "RADAR" ? Visibility.Visible : Visibility.Collapsed;
@@ -514,10 +516,12 @@ namespace MeuDesktop
             TelaJogos.Visibility = tela == "JOGOS" ? Visibility.Visible : Visibility.Collapsed;
             TelaApps.Visibility = tela == "APPS" ? Visibility.Visible : Visibility.Collapsed;
             TelaPerfis.Visibility = tela == "PERFIS" ? Visibility.Visible : Visibility.Collapsed;
+            TelaConfig.Visibility = tela == "CONFIG" ? Visibility.Visible : Visibility.Collapsed;
             BtnHome.Background = tela == "HOME" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF2A2A2A")) : Brushes.Transparent;
             BtnJogos.Background = tela == "JOGOS" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF2A2A2A")) : Brushes.Transparent;
             BtnApps.Background = tela == "APPS" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF2A2A2A")) : Brushes.Transparent;
             BtnPerfis.Background = tela == "PERFIS" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF2A2A2A")) : Brushes.Transparent;
+            BtnConfig.Background = tela == "CONFIG" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF2A2A2A")) : Brushes.Transparent;
             if (_temaAtual == "MANGA")
             {
                 ColocarTelaAtualEmJapones();
@@ -529,14 +533,121 @@ namespace MeuDesktop
         private void BtnJogos_Click(object sender, RoutedEventArgs e) => MostrarTela("JOGOS");
         private void BtnApps_Click(object sender, RoutedEventArgs e) => MostrarTela("APPS");
         private void BtnPerfis_Click(object sender, RoutedEventArgs e) => MostrarTela("PERFIS");
+        private void BtnConfig_Click(object sender, RoutedEventArgs e)
+        {
+            _pendAbrir = _vkAbrir; _pendFechar = _vkFechar; _pendMinimizar = _vkMinimizar;
+            TxtAtalhoAbrir.Text = "Alt + " + NomeTecla(_pendAbrir);
+            TxtAtalhoFechar.Text = "Alt + " + NomeTecla(_pendFechar);
+            TxtAtalhoMinimizar.Text = "Alt + " + NomeTecla(_pendMinimizar);
+            TxtConfigStatus.Text = "";
+            MostrarTela("CONFIG");
+        }
+        private string NomeTecla(uint vk)
+        {
+            if (vk >= 0x41 && vk <= 0x5A) return ((char)vk).ToString();
+            if (vk >= 0x30 && vk <= 0x39) return ((char)vk).ToString();
+            if (vk >= 0x70 && vk <= 0x7B) return "F" + (vk - 0x6F);
+            return "tecla " + vk;
+        }
+        private void CaixaAtalho_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            e.Handled = true;
+            Key tecla = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (tecla == Key.LeftAlt || tecla == Key.RightAlt || tecla == Key.LeftCtrl || tecla == Key.RightCtrl ||
+                tecla == Key.LeftShift || tecla == Key.RightShift || tecla == Key.LWin || tecla == Key.RWin) return;
+            uint vk = (uint)KeyInterop.VirtualKeyFromKey(tecla);
+            bool valida = (vk >= 0x41 && vk <= 0x5A) || (vk >= 0x30 && vk <= 0x39) || (vk >= 0x70 && vk <= 0x7B);
+            if (!valida) { TxtConfigStatus.Text = "Use uma letra, um número ou uma tecla F1-F12."; return; }
+            var caixa = (TextBox)sender;
+            string categoria = (string)caixa.Tag;
+            if (categoria == "ABRIR") _pendAbrir = vk;
+            else if (categoria == "FECHAR") _pendFechar = vk;
+            else _pendMinimizar = vk;
+            caixa.Text = "Alt + " + NomeTecla(vk);
+            TxtConfigStatus.Text = "Clique em OK para salvar a alteração.";
+        }
+        private string CaminhoAtalhos() => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "atalhos.json");
+        private void CarregarAtalhos()
+        {
+            try
+            {
+                if (!File.Exists(CaminhoAtalhos())) return;
+                using (var doc = JsonDocument.Parse(File.ReadAllText(CaminhoAtalhos())))
+                {
+                    var r = doc.RootElement;
+                    if (r.TryGetProperty("Abrir", out var a)) _vkAbrir = a.GetUInt32();
+                    if (r.TryGetProperty("Fechar", out var f)) _vkFechar = f.GetUInt32();
+                    if (r.TryGetProperty("Minimizar", out var m)) _vkMinimizar = m.GetUInt32();
+                }
+            }
+            catch { _vkAbrir = VK_A; _vkFechar = VK_F; _vkMinimizar = VK_M; }
+        }
+        private void SalvarAtalhosArquivo()
+        {
+            try { File.WriteAllText(CaminhoAtalhos(), JsonSerializer.Serialize(new { Abrir = _vkAbrir, Fechar = _vkFechar, Minimizar = _vkMinimizar })); }
+            catch (Exception ex) { MessageBox.Show("Não consegui salvar os atalhos:\n" + ex.Message, "Janelinha", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        }
+        private List<string> RegistrarAtalhos()
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            var falhas = new List<string>();
+            if (!RegisterHotKey(handle, HOTKEY_ABRIR, MOD_ALT, _vkAbrir)) falhas.Add("Alt+" + NomeTecla(_vkAbrir) + " (abrir)");
+            if (!RegisterHotKey(handle, HOTKEY_FECHAR, MOD_ALT, _vkFechar)) falhas.Add("Alt+" + NomeTecla(_vkFechar) + " (fechar)");
+            if (!RegisterHotKey(handle, HOTKEY_MINIMIZAR, MOD_ALT, _vkMinimizar)) falhas.Add("Alt+" + NomeTecla(_vkMinimizar) + " (minimizar)");
+            return falhas;
+        }
+        private void DesregistrarAtalhos()
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            try { UnregisterHotKey(handle, HOTKEY_ABRIR); } catch { }
+            try { UnregisterHotKey(handle, HOTKEY_FECHAR); } catch { }
+            try { UnregisterHotKey(handle, HOTKEY_MINIMIZAR); } catch { }
+        }
+        private void AtualizarTextosAtalhos()
+        {
+            if (_tray != null) _tray.Text = "Janelinha - Alt+" + NomeTecla(_vkAbrir) + " abre, Alt+" + NomeTecla(_vkMinimizar) + " minimiza, Alt+" + NomeTecla(_vkFechar) + " fecha";
+            if (_menuAbrir != null) _menuAbrir.Text = "Abrir Janelinha (Alt+" + NomeTecla(_vkAbrir) + ")";
+            if (_menuMinimizar != null) _menuMinimizar.Text = "Minimizar (Alt+" + NomeTecla(_vkMinimizar) + ")";
+        }
+        private void AplicarNovosAtalhos(uint abrir, uint fechar, uint minimizar)
+        {
+            if (abrir == fechar || abrir == minimizar || fechar == minimizar)
+            {
+                TxtConfigStatus.Text = "Cada categoria precisa de uma tecla diferente.";
+                return;
+            }
+            uint antigoAbrir = _vkAbrir, antigoFechar = _vkFechar, antigoMinimizar = _vkMinimizar;
+            DesregistrarAtalhos();
+            _vkAbrir = abrir; _vkFechar = fechar; _vkMinimizar = minimizar;
+            var falhas = RegistrarAtalhos();
+            if (falhas.Count > 0)
+            {
+                DesregistrarAtalhos();
+                _vkAbrir = antigoAbrir; _vkFechar = antigoFechar; _vkMinimizar = antigoMinimizar;
+                RegistrarAtalhos();
+                _pendAbrir = _vkAbrir; _pendFechar = _vkFechar; _pendMinimizar = _vkMinimizar;
+                TxtAtalhoAbrir.Text = "Alt + " + NomeTecla(_vkAbrir);
+                TxtAtalhoFechar.Text = "Alt + " + NomeTecla(_vkFechar);
+                TxtAtalhoMinimizar.Text = "Alt + " + NomeTecla(_vkMinimizar);
+                TxtConfigStatus.Text = "Não deu para usar " + string.Join(", ", falhas) + " - provavelmente outro programa já usa. Voltei aos atalhos anteriores.";
+                return;
+            }
+            SalvarAtalhosArquivo();
+            AtualizarTextosAtalhos();
+            TxtConfigStatus.Text = "Atalhos salvos: Alt+" + NomeTecla(_vkAbrir) + " abre, Alt+" + NomeTecla(_vkMinimizar) + " minimiza, Alt+" + NomeTecla(_vkFechar) + " fecha.";
+        }
+        private void BtnSalvarAtalhos_Click(object sender, RoutedEventArgs e) => AplicarNovosAtalhos(_pendAbrir, _pendFechar, _pendMinimizar);
+        private void BtnPadraoAtalhos_Click(object sender, RoutedEventArgs e)
+        {
+            _pendAbrir = VK_A; _pendFechar = VK_F; _pendMinimizar = VK_M;
+            TxtAtalhoAbrir.Text = "Alt + A"; TxtAtalhoFechar.Text = "Alt + F"; TxtAtalhoMinimizar.Text = "Alt + M";
+            AplicarNovosAtalhos(VK_A, VK_F, VK_M);
+        }
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e);
             var helper = new WindowInteropHelper(this); _source = HwndSource.FromHwnd(helper.Handle); _source.AddHook(HwndHook);
-            var falhas = new List<string>();
-            if (!RegisterHotKey(helper.Handle, HOTKEY_ABRIR, MOD_ALT, VK_A)) falhas.Add("Alt+A (abrir)");
-            if (!RegisterHotKey(helper.Handle, HOTKEY_FECHAR, MOD_ALT, VK_F)) falhas.Add("Alt+F (fechar)");
-            if (!RegisterHotKey(helper.Handle, HOTKEY_MINIMIZAR, MOD_ALT, VK_M)) falhas.Add("Alt+M (minimizar)");
+            var falhas = RegistrarAtalhos();
             if (falhas.Count > 0)
                 MessageBox.Show("Não consegui registrar este(s) atalho(s):\n\n" + string.Join("\n", falhas) +
                     "\n\nProvavelmente outro programa já está usando. O Janelinha continua funcionando pelo ícone na bandeja e pelos botões da janela.",
@@ -558,11 +669,13 @@ namespace MeuDesktop
             if (_tray != null) return;
             _tray = new Forms.NotifyIcon();
             _tray.Icon = CarregarIconeBandeja();
-            _tray.Text = "Janelinha - Alt+A abre, Alt+M minimiza, Alt+F fecha";
             _tray.DoubleClick += (s, e) => AbrirJanelinha();
             var menu = new Forms.ContextMenuStrip();
-            menu.Items.Add("Abrir Janelinha (Alt+A)", null, (s, e) => AbrirJanelinha());
-            menu.Items.Add("Minimizar (Alt+M)", null, (s, e) => MinimizarJanelinha());
+            _menuAbrir = new Forms.ToolStripMenuItem("Abrir Janelinha", null, (s, e) => AbrirJanelinha());
+            _menuMinimizar = new Forms.ToolStripMenuItem("Minimizar", null, (s, e) => MinimizarJanelinha());
+            menu.Items.Add(_menuAbrir);
+            menu.Items.Add(_menuMinimizar);
+            AtualizarTextosAtalhos();
             menu.Items.Add("Sair", null, (s, e) => SairDeVerdade());
             _tray.ContextMenuStrip = menu;
             _tray.Visible = true;
