@@ -7,6 +7,9 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.IO;
 using System.Text.Json;
+using System.Windows.Input;
+using System.Runtime.InteropServices;
+using System.Windows.Media.Imaging;
 
 namespace MeuDesktop
 {
@@ -213,6 +216,185 @@ namespace MeuDesktop
                 tema.Botao = botao;
                 PainelTemas.Children.Add(botao);
             }
+        }
+
+        // ---- Grafico de cores (color picker): quadrado saturacao/brilho + faixa de matiz ----
+        private double _matiz = 0, _saturacao = 1, _brilho = 1;
+        private ComboBox _caixaAlvoCor;
+        private Window _janelaCor;
+        private Image _imgQuadradoCor;
+        private TextBlock _txtHexCor;
+        private Border _previaCor;
+        private System.Windows.Shapes.Ellipse _bolinhaCor;
+        private Border _tracoMatiz;
+
+        private void AbrirGraficoCor(ComboBox caixa)
+        {
+            _caixaAlvoCor = caixa;
+            try
+            {
+                var c = (Color)ColorConverter.ConvertFromString(ResolverCor(caixa.Text.Trim()));
+                RgbParaHsv(c, out _matiz, out _saturacao, out _brilho);
+            } catch { }
+            if (_janelaCor != null) { _janelaCor.Activate(); AtualizarGraficoCor(); return; }
+            _imgQuadradoCor = new Image { Width = 280, Height = 280, Cursor = Cursors.Cross };
+            _imgQuadradoCor.MouseLeftButtonDown += (s, e) => PegarCorQuadrado(e);
+            _imgQuadradoCor.MouseMove += (s, e) => { if (e.LeftButton == MouseButtonState.Pressed) PegarCorQuadrado(e); };
+            var faixa = new Image { Width = 280, Height = 22, Margin = new Thickness(0, 10, 0, 10), Cursor = Cursors.Hand, Source = GerarFaixaMatiz() };
+            faixa.MouseLeftButtonDown += (s, e) => { _matiz = Math.Max(0, Math.Min(359, e.GetPosition(faixa).X / 280 * 360)); AtualizarGraficoCor(); };
+            faixa.MouseMove += (s, e) => { if (e.LeftButton == MouseButtonState.Pressed) { _matiz = Math.Max(0, Math.Min(359, e.GetPosition(faixa).X / 280 * 360)); AtualizarGraficoCor(); } };
+            _previaCor = new Border { Width = 60, Height = 34, CornerRadius = new CornerRadius(6), Margin = new Thickness(0, 0, 10, 0) };
+            _txtHexCor = new TextBlock { Foreground = Brushes.White, FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
+            var linha = new StackPanel { Orientation = Orientation.Horizontal };
+            linha.Children.Add(_previaCor); linha.Children.Add(_txtHexCor);
+            _bolinhaCor = new System.Windows.Shapes.Ellipse { Width = 14, Height = 14, Stroke = Brushes.White, StrokeThickness = 2, Fill = Brushes.Transparent, IsHitTestVisible = false };
+            var gradeQuadrado = new Grid { Width = 280, Height = 280 };
+            gradeQuadrado.Children.Add(_imgQuadradoCor); gradeQuadrado.Children.Add(_bolinhaCor);
+            _tracoMatiz = new Border { Width = 4, Height = 26, Background = Brushes.White, BorderBrush = Brushes.Black, BorderThickness = new Thickness(1), IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center };
+            var gradeFaixa = new Grid { Width = 280, Height = 22, Margin = new Thickness(0, 10, 0, 10) };
+            faixa.Margin = new Thickness(0);
+            gradeFaixa.Children.Add(faixa); gradeFaixa.Children.Add(_tracoMatiz);
+            var painel = new StackPanel { Margin = new Thickness(16) };
+            painel.Children.Add(new TextBlock { Text = "ESCOLHER COR", Foreground = Brushes.White, FontSize = 13, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 10) });
+            painel.Children.Add(gradeQuadrado); painel.Children.Add(gradeFaixa); painel.Children.Add(linha);
+            var btnGotas = new Button { Content = "💧 Conta-gotas (pegar cor da tela)", Height = 34, Margin = new Thickness(0, 12, 0, 0), Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")), Foreground = Brushes.White, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
+            btnGotas.Click += (s, e) => IniciarContaGotas();
+            painel.Children.Add(btnGotas);
+            _janelaCor = new Window
+            {
+                Title = "Janelinha - cores", Width = 330, Height = 500, ResizeMode = ResizeMode.NoResize,
+                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF161616")),
+                Content = painel, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner
+            };
+            _janelaCor.Closed += (s, e) => _janelaCor = null;
+            AtualizarGraficoCor();
+            _janelaCor.Show();
+        }
+
+        private void PegarCorQuadrado(MouseEventArgs e)
+        {
+            var pos = e.GetPosition(_imgQuadradoCor);
+            _saturacao = Math.Max(0, Math.Min(1, pos.X / 280));
+            _brilho = Math.Max(0, Math.Min(1, 1 - pos.Y / 280));
+            AtualizarGraficoCor();
+        }
+
+        private void AtualizarGraficoCor()
+        {
+            if (_imgQuadradoCor == null) return;
+            _imgQuadradoCor.Source = GerarQuadradoCor(_matiz);
+            var cor = HsvParaRgb(_matiz, _saturacao, _brilho);
+            string hex = $"#FF{cor.R:X2}{cor.G:X2}{cor.B:X2}";
+            _previaCor.Background = new SolidColorBrush(cor);
+            if (_bolinhaCor != null) _bolinhaCor.Margin = new Thickness(_saturacao * 280 - 7, (1 - _brilho) * 280 - 7, 0, 0);
+            if (_bolinhaCor != null) { _bolinhaCor.HorizontalAlignment = HorizontalAlignment.Left; _bolinhaCor.VerticalAlignment = VerticalAlignment.Top; }
+            if (_tracoMatiz != null) { _tracoMatiz.HorizontalAlignment = HorizontalAlignment.Left; _tracoMatiz.Margin = new Thickness(_matiz / 360 * 280 - 2, 0, 0, 0); }
+            _txtHexCor.Text = hex;
+            if (_caixaAlvoCor != null) _caixaAlvoCor.Text = hex; // previa ao vivo no tema
+        }
+
+        private WriteableBitmap GerarQuadradoCor(double matiz)
+        {
+            int w = 140, h = 140;
+            var bmp = new WriteableBitmap(w, h, 96, 96, PixelFormats.Bgra32, null);
+            var pixels = new byte[w * h * 4];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    var c = HsvParaRgb(matiz, x / (double)(w - 1), 1 - y / (double)(h - 1));
+                    int i = (y * w + x) * 4;
+                    pixels[i] = c.B; pixels[i + 1] = c.G; pixels[i + 2] = c.R; pixels[i + 3] = 255;
+                }
+            bmp.WritePixels(new Int32Rect(0, 0, w, h), pixels, w * 4, 0);
+            return bmp;
+        }
+
+        private WriteableBitmap GerarFaixaMatiz()
+        {
+            int w = 280, h = 22;
+            var bmp = new WriteableBitmap(w, h, 96, 96, PixelFormats.Bgra32, null);
+            var pixels = new byte[w * h * 4];
+            for (int x = 0; x < w; x++)
+            {
+                var c = HsvParaRgb(x / (double)w * 360, 1, 1);
+                for (int y = 0; y < h; y++)
+                {
+                    int i = (y * w + x) * 4;
+                    pixels[i] = c.B; pixels[i + 1] = c.G; pixels[i + 2] = c.R; pixels[i + 3] = 255;
+                }
+            }
+            bmp.WritePixels(new Int32Rect(0, 0, w, h), pixels, w * 4, 0);
+            return bmp;
+        }
+
+        private static Color HsvParaRgb(double h, double s, double v)
+        {
+            double c = v * s, x = c * (1 - Math.Abs(h / 60 % 2 - 1)), m = v - c;
+            double r = 0, g = 0, b = 0;
+            if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; }
+            else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; }
+            else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+            return Color.FromRgb((byte)((r + m) * 255), (byte)((g + m) * 255), (byte)((b + m) * 255));
+        }
+
+        private static void RgbParaHsv(Color cor, out double h, out double s, out double v)
+        {
+            double r = cor.R / 255.0, g = cor.G / 255.0, b = cor.B / 255.0;
+            double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b)), d = max - min;
+            v = max; s = max == 0 ? 0 : d / max;
+            if (d == 0) h = 0;
+            else if (max == r) h = 60 * (((g - b) / d) % 6);
+            else if (max == g) h = 60 * ((b - r) / d + 2);
+            else h = 60 * ((r - g) / d + 4);
+            if (h < 0) h += 360;
+        }
+
+        private void BtnGraficoCor_Click(object sender, RoutedEventArgs e)
+        {
+            string alvo = (string)((Button)sender).Tag;
+            var caixa = alvo == "FUNDO" ? TxtCorFundo : alvo == "BORDA" ? TxtCorBorda : alvo == "LATERAL" ? TxtCorSidebar : alvo == "TEXTO" ? TxtCorTexto : TxtCorDestaque;
+            AbrirGraficoCor(caixa);
+        }
+
+        // ---- Conta-gotas: clica em qualquer pixel da tela e pega a cor ----
+        [DllImport("gdi32.dll")] private static extern uint GetPixel(IntPtr hdc, int x, int y);
+        [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr hwnd);
+        [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hwnd, IntPtr hdc);
+        [DllImport("user32.dll")] private static extern bool GetCursorPos(out System.Drawing.Point p);
+
+        private void IniciarContaGotas()
+        {
+            var overlay = new Window
+            {
+                WindowStyle = WindowStyle.None, AllowsTransparency = true,
+                Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)),
+                WindowState = WindowState.Maximized, Topmost = true, Cursor = Cursors.Cross,
+                ShowInTaskbar = false
+            };
+            var dica = new TextBlock
+            {
+                Text = "Clique em qualquer lugar para pegar a cor - Esc cancela",
+                Foreground = Brushes.White, Background = new SolidColorBrush(Color.FromArgb(200, 0, 0, 0)),
+                FontSize = 14, Padding = new Thickness(12, 8, 12, 8), HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 24, 0, 0)
+            };
+            overlay.Content = dica;
+            overlay.MouseLeftButtonDown += (s, e) =>
+            {
+                GetCursorPos(out var p);
+                IntPtr dc = GetDC(IntPtr.Zero);
+                uint pixel = GetPixel(dc, p.X, p.Y);
+                ReleaseDC(IntPtr.Zero, dc);
+                overlay.Close();
+                if (pixel == 0xFFFFFFFF) return;
+                var cor = Color.FromRgb((byte)(pixel & 0xFF), (byte)((pixel >> 8) & 0xFF), (byte)((pixel >> 16) & 0xFF));
+                RgbParaHsv(cor, out _matiz, out _saturacao, out _brilho);
+                AtualizarGraficoCor();
+                _janelaCor?.Activate();
+            };
+            overlay.KeyDown += (s, e) => { if (e.Key == Key.Escape) { overlay.Close(); _janelaCor?.Activate(); } };
+            overlay.Show();
+            overlay.Activate();
         }
     }
 }
