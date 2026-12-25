@@ -42,7 +42,7 @@ namespace MeuDesktop
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
         private struct SHFILEINFO { public IntPtr hIcon; public int iIcon; public uint dwAttributes; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string szDisplayName; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)] public string szTypeName; }
         private const uint SHGFI_ICON = 0x100; private const uint SHGFI_LARGEICON = 0x0;
-        private const int HOTKEY_ABRIR = 1; private const int HOTKEY_FECHAR = 2; private const int HOTKEY_MINIMIZAR = 3; private const uint MOD_ALT = 0x0001; private const uint VK_A = 0x41; private const uint VK_F = 0x46; private const uint VK_M = 0x4D; private const int WM_HOTKEY = 0x0312;
+        private const int HOTKEY_ABRIR = 1; private const int HOTKEY_FECHAR = 2; private const int HOTKEY_MINIMIZAR = 3; private const int HOTKEY_EXPANDIR = 4; private const uint MOD_ALT = 0x0001; private const uint VK_A = 0x41; private const uint VK_F = 0x46; private const uint VK_M = 0x4D; private const uint VK_ESPACO = 0x20; private const int WM_HOTKEY = 0x0312;
         private const int SPI_SETDESKWALLPAPER = 20; private const int SPIF_UPDATEINIFILE = 0x01; private const int SPIF_SENDCHANGE = 0x02;
         private HwndSource _source;
         private Forms.NotifyIcon _tray;
@@ -56,8 +56,8 @@ namespace MeuDesktop
         private string _subAppsAtual = "Diario";
         private string _temaAtual = "CYBERPUNK";
         private string _telaAtual = "HOME";
-        private uint _vkAbrir = VK_A; private uint _vkFechar = VK_F; private uint _vkMinimizar = VK_M;
-        private uint _pendAbrir = VK_A; private uint _pendFechar = VK_F; private uint _pendMinimizar = VK_M;
+        private uint _vkAbrir = VK_A; private uint _vkFechar = VK_F; private uint _vkMinimizar = VK_M; private uint _vkExpandir = VK_ESPACO;
+        private uint _pendAbrir = VK_A; private uint _pendFechar = VK_F; private uint _pendMinimizar = VK_M; private uint _pendExpandir = VK_ESPACO;
         private Forms.ToolStripMenuItem _menuAbrir; private Forms.ToolStripMenuItem _menuMinimizar;
 
         public MainWindow()
@@ -65,6 +65,12 @@ namespace MeuDesktop
             bool criadoNovo; _mutex = new Mutex(true, "MeuDesktopUnico", out criadoNovo);
             if (!criadoNovo) { Application.Current.Shutdown(); return; }
             InitializeComponent();
+            Application.Current.DispatcherUnhandledException += (s2, e2) =>
+            {
+                try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "erro.log"), e2.Exception.ToString()); } catch { }
+                MessageBox.Show("Algo deu errado, mas o programa continua aberto:\n\n" + e2.Exception.Message + "\n\nDetalhes salvos em erro.log ao lado do programa.", "Janelinha");
+                e2.Handled = true;
+            };
             CarregarAtalhos();
             CriarBandeja();
             CarregarApps(); CarregarPerfis();
@@ -88,7 +94,10 @@ namespace MeuDesktop
                     else if (Temas.Any(t => t.Id == lido)) temaSalvo = lido;
                 }
             } catch { }
+            CarregarTemasCriados();
             CriarBotoesTemas();
+            RecriarBotoesMeusTemas();
+            PrepararSugestoesCores();
             AplicarTema(temaSalvo);
             GarantirInicializacao();
         }
@@ -151,6 +160,23 @@ namespace MeuDesktop
             this.ShowInTaskbar = false;
         }
 
+        private bool _telaCheia = false;
+        private void AlternarTelaCheia()
+        {
+            _telaCheia = !_telaCheia;
+            if (_telaCheia)
+            {
+                this.WindowState = WindowState.Maximized;
+                BtnExpandir.Content = "❐";
+            }
+            else
+            {
+                this.WindowState = WindowState.Normal;
+                BtnExpandir.Content = "▢";
+            }
+        }
+        private void BotaoExpandir_Click(object sender, RoutedEventArgs e) => AlternarTelaCheia();
+
         private void MinimizarJanelinha()
         {
             this.ShowInTaskbar = true;
@@ -178,11 +204,11 @@ namespace MeuDesktop
 
         private void RestaurarPortuguesTotal()
         {
-            TxtTitulo.Text = _telaAtual == "JOGOS" ? "JOGOS" : _telaAtual == "APPS" ? "OUTROS APPS" : _telaAtual == "PERFIS" ? "PERFIS DE WALLPAPER" : _telaAtual == "CONFIG" ? "CONFIGURAÇÕES" : "HOME";
+            TxtTitulo.Text = _telaAtual == "JOGOS" ? "JOGOS" : _telaAtual == "APPS" ? "OUTROS APPS" : _telaAtual == "PERFIS" ? "PERSONALIZAÇÃO" : _telaAtual == "CONFIG" ? "CONFIGURAÇÕES" : "HOME";
             TxtPerfilAtual.Text = _perfilAtivo != null ? $"Perfil: {_perfilAtivo.Nome} • {_perfilAtivo.Apps.Count} apps" : $"Todos os apps • {_todosApps.Count} apps";
             SubJogos.Content = "MEUS JOGOS"; SubLojas.Content = "LOJAS"; SubFerramentas.Content = "FERRAMENTAS P/ JOGAR"; BtnAddJogos.Content = "+ ADICIONAR";
             SubDiario.Content = "USO DIÁRIO"; SubRaro.Content = "QUASE NÃO USO"; BtnAddApps.Content = "+ ADICIONAR";
-            TxtEstiloLabel.Text = "ESTILO DA JANELINHA"; TxtMeusPerfisLabel.Text = "MEUS PERFIS"; BtnNovoPerfil.Content = "+ NOVO PERFIL";
+            TxtEstiloLabel.Text = "TEMAS EMBUTIDOS"; TxtMeusTemasLabel.Text = "MEUS TEMAS"; TxtSemMeusTemas.Text = "Nenhum tema criado ainda."; TxtMeusPerfisLabel.Text = "MEUS PERFIS"; BtnNovoPerfil.Content = "+ NOVO PERFIL";
             TxtNomePerfilLabel.Text = "NOME DO PERFIL"; TxtWallpaperLabel.Text = "WALLPAPER"; BtnEscolherWallpaper.Content = "ESCOLHER WALLPAPER...";
             TxtAppsPerfilLabel.Text = "APPS DESTE PERFIL"; BtnSalvarPerfil.Content = "SALVAR"; BtnAplicarPerfil.Content = "APLICAR"; BtnExcluirPerfil.Content = "EXCLUIR";
             RestaurarPortuguesTemas();
@@ -199,7 +225,7 @@ namespace MeuDesktop
             var corSub = manga ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF333333")) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF888888"));
             var corLabel = manga ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF888888"));
             TxtTitulo.Foreground = corTitulo; TxtPerfilAtual.Foreground = corSub;
-            TxtEstiloLabel.Foreground = corLabel; TxtMeusPerfisLabel.Foreground = corLabel; TxtNomePerfilLabel.Foreground = corLabel; TxtWallpaperLabel.Foreground = corLabel; TxtAppsPerfilLabel.Foreground = corLabel;
+            TxtEstiloLabel.Foreground = corLabel; TxtMeusTemasLabel.Foreground = corLabel; TxtMeusPerfisLabel.Foreground = corLabel; TxtNomePerfilLabel.Foreground = corLabel; TxtWallpaperLabel.Foreground = corLabel; TxtAppsPerfilLabel.Foreground = corLabel;
             BtnFechar.Background = manga ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); BtnFechar.Foreground = Brushes.White;
         }
 
@@ -250,10 +276,11 @@ namespace MeuDesktop
         private void BtnPerfis_Click(object sender, RoutedEventArgs e) => MostrarTela("PERFIS");
         private void BtnConfig_Click(object sender, RoutedEventArgs e)
         {
-            _pendAbrir = _vkAbrir; _pendFechar = _vkFechar; _pendMinimizar = _vkMinimizar;
+            _pendAbrir = _vkAbrir; _pendFechar = _vkFechar; _pendMinimizar = _vkMinimizar; _pendExpandir = _vkExpandir;
             TxtAtalhoAbrir.Text = "Alt + " + NomeTecla(_pendAbrir);
             TxtAtalhoFechar.Text = "Alt + " + NomeTecla(_pendFechar);
             TxtAtalhoMinimizar.Text = "Alt + " + NomeTecla(_pendMinimizar);
+            TxtAtalhoExpandir.Text = "Alt + " + NomeTecla(_pendExpandir);
             TxtConfigStatus.Text = "";
             MostrarTela("CONFIG");
         }
@@ -262,6 +289,7 @@ namespace MeuDesktop
             if (vk >= 0x41 && vk <= 0x5A) return ((char)vk).ToString();
             if (vk >= 0x30 && vk <= 0x39) return ((char)vk).ToString();
             if (vk >= 0x70 && vk <= 0x7B) return "F" + (vk - 0x6F);
+            if (vk == VK_ESPACO) return "Espaço";
             return "tecla " + vk;
         }
         private void CaixaAtalho_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -271,12 +299,13 @@ namespace MeuDesktop
             if (tecla == Key.LeftAlt || tecla == Key.RightAlt || tecla == Key.LeftCtrl || tecla == Key.RightCtrl ||
                 tecla == Key.LeftShift || tecla == Key.RightShift || tecla == Key.LWin || tecla == Key.RWin) return;
             uint vk = (uint)KeyInterop.VirtualKeyFromKey(tecla);
-            bool valida = (vk >= 0x41 && vk <= 0x5A) || (vk >= 0x30 && vk <= 0x39) || (vk >= 0x70 && vk <= 0x7B);
-            if (!valida) { TxtConfigStatus.Text = "Use uma letra, um número ou uma tecla F1-F12."; return; }
+            bool valida = (vk >= 0x41 && vk <= 0x5A) || (vk >= 0x30 && vk <= 0x39) || (vk >= 0x70 && vk <= 0x7B) || vk == VK_ESPACO;
+            if (!valida) { TxtConfigStatus.Text = "Use uma letra, um número, espaço ou uma tecla F1-F12."; return; }
             var caixa = (TextBox)sender;
             string categoria = (string)caixa.Tag;
             if (categoria == "ABRIR") _pendAbrir = vk;
             else if (categoria == "FECHAR") _pendFechar = vk;
+            else if (categoria == "EXPANDIR") _pendExpandir = vk;
             else _pendMinimizar = vk;
             caixa.Text = "Alt + " + NomeTecla(vk);
             TxtConfigStatus.Text = "Clique em OK para salvar a alteração.";
@@ -293,13 +322,14 @@ namespace MeuDesktop
                     if (r.TryGetProperty("Abrir", out var a)) _vkAbrir = a.GetUInt32();
                     if (r.TryGetProperty("Fechar", out var f)) _vkFechar = f.GetUInt32();
                     if (r.TryGetProperty("Minimizar", out var m)) _vkMinimizar = m.GetUInt32();
+                    if (r.TryGetProperty("Expandir", out var ex)) _vkExpandir = ex.GetUInt32();
                 }
             }
-            catch { _vkAbrir = VK_A; _vkFechar = VK_F; _vkMinimizar = VK_M; }
+            catch { _vkAbrir = VK_A; _vkFechar = VK_F; _vkMinimizar = VK_M; _vkExpandir = VK_ESPACO; }
         }
         private void SalvarAtalhosArquivo()
         {
-            try { File.WriteAllText(CaminhoAtalhos(), JsonSerializer.Serialize(new { Abrir = _vkAbrir, Fechar = _vkFechar, Minimizar = _vkMinimizar })); }
+            try { File.WriteAllText(CaminhoAtalhos(), JsonSerializer.Serialize(new { Abrir = _vkAbrir, Fechar = _vkFechar, Minimizar = _vkMinimizar, Expandir = _vkExpandir })); }
             catch (Exception ex) { MessageBox.Show("Não consegui salvar os atalhos:\n" + ex.Message, "Janelinha", MessageBoxButton.OK, MessageBoxImage.Warning); }
         }
         private List<string> RegistrarAtalhos()
@@ -309,6 +339,7 @@ namespace MeuDesktop
             if (!RegisterHotKey(handle, HOTKEY_ABRIR, MOD_ALT, _vkAbrir)) falhas.Add("Alt+" + NomeTecla(_vkAbrir) + " (abrir)");
             if (!RegisterHotKey(handle, HOTKEY_FECHAR, MOD_ALT, _vkFechar)) falhas.Add("Alt+" + NomeTecla(_vkFechar) + " (fechar)");
             if (!RegisterHotKey(handle, HOTKEY_MINIMIZAR, MOD_ALT, _vkMinimizar)) falhas.Add("Alt+" + NomeTecla(_vkMinimizar) + " (minimizar)");
+            if (!RegisterHotKey(handle, HOTKEY_EXPANDIR, MOD_ALT, _vkExpandir)) falhas.Add("Alt+" + NomeTecla(_vkExpandir) + " (expandir)");
             return falhas;
         }
         private void DesregistrarAtalhos()
@@ -317,6 +348,7 @@ namespace MeuDesktop
             try { UnregisterHotKey(handle, HOTKEY_ABRIR); } catch { }
             try { UnregisterHotKey(handle, HOTKEY_FECHAR); } catch { }
             try { UnregisterHotKey(handle, HOTKEY_MINIMIZAR); } catch { }
+            try { UnregisterHotKey(handle, HOTKEY_EXPANDIR); } catch { }
         }
         private void AtualizarTextosAtalhos()
         {
@@ -324,39 +356,40 @@ namespace MeuDesktop
             if (_menuAbrir != null) _menuAbrir.Text = "Abrir Janelinha (Alt+" + NomeTecla(_vkAbrir) + ")";
             if (_menuMinimizar != null) _menuMinimizar.Text = "Minimizar (Alt+" + NomeTecla(_vkMinimizar) + ")";
         }
-        private void AplicarNovosAtalhos(uint abrir, uint fechar, uint minimizar)
+        private void AplicarNovosAtalhos(uint abrir, uint fechar, uint minimizar, uint expandir)
         {
-            if (abrir == fechar || abrir == minimizar || fechar == minimizar)
+            if (abrir == fechar || abrir == minimizar || fechar == minimizar || expandir == abrir || expandir == fechar || expandir == minimizar)
             {
                 TxtConfigStatus.Text = "Cada categoria precisa de uma tecla diferente.";
                 return;
             }
-            uint antigoAbrir = _vkAbrir, antigoFechar = _vkFechar, antigoMinimizar = _vkMinimizar;
+            uint antigoAbrir = _vkAbrir, antigoFechar = _vkFechar, antigoMinimizar = _vkMinimizar, antigoExpandir = _vkExpandir;
             DesregistrarAtalhos();
-            _vkAbrir = abrir; _vkFechar = fechar; _vkMinimizar = minimizar;
+            _vkAbrir = abrir; _vkFechar = fechar; _vkMinimizar = minimizar; _vkExpandir = expandir;
             var falhas = RegistrarAtalhos();
             if (falhas.Count > 0)
             {
                 DesregistrarAtalhos();
-                _vkAbrir = antigoAbrir; _vkFechar = antigoFechar; _vkMinimizar = antigoMinimizar;
+                _vkAbrir = antigoAbrir; _vkFechar = antigoFechar; _vkMinimizar = antigoMinimizar; _vkExpandir = antigoExpandir;
                 RegistrarAtalhos();
-                _pendAbrir = _vkAbrir; _pendFechar = _vkFechar; _pendMinimizar = _vkMinimizar;
+                _pendAbrir = _vkAbrir; _pendFechar = _vkFechar; _pendMinimizar = _vkMinimizar; _pendExpandir = _vkExpandir;
                 TxtAtalhoAbrir.Text = "Alt + " + NomeTecla(_vkAbrir);
                 TxtAtalhoFechar.Text = "Alt + " + NomeTecla(_vkFechar);
                 TxtAtalhoMinimizar.Text = "Alt + " + NomeTecla(_vkMinimizar);
+                TxtAtalhoExpandir.Text = "Alt + " + NomeTecla(_vkExpandir);
                 TxtConfigStatus.Text = "Não deu para usar " + string.Join(", ", falhas) + " - provavelmente outro programa já usa. Voltei aos atalhos anteriores.";
                 return;
             }
             SalvarAtalhosArquivo();
             AtualizarTextosAtalhos();
-            TxtConfigStatus.Text = "Atalhos salvos: Alt+" + NomeTecla(_vkAbrir) + " abre, Alt+" + NomeTecla(_vkMinimizar) + " minimiza, Alt+" + NomeTecla(_vkFechar) + " fecha.";
+            TxtConfigStatus.Text = "Atalhos salvos: Alt+" + NomeTecla(_vkAbrir) + " abre, Alt+" + NomeTecla(_vkMinimizar) + " minimiza, Alt+" + NomeTecla(_vkExpandir) + " expande, Alt+" + NomeTecla(_vkFechar) + " fecha.";
         }
-        private void BtnSalvarAtalhos_Click(object sender, RoutedEventArgs e) => AplicarNovosAtalhos(_pendAbrir, _pendFechar, _pendMinimizar);
+        private void BtnSalvarAtalhos_Click(object sender, RoutedEventArgs e) => AplicarNovosAtalhos(_pendAbrir, _pendFechar, _pendMinimizar, _pendExpandir);
         private void BtnPadraoAtalhos_Click(object sender, RoutedEventArgs e)
         {
-            _pendAbrir = VK_A; _pendFechar = VK_F; _pendMinimizar = VK_M;
-            TxtAtalhoAbrir.Text = "Alt + A"; TxtAtalhoFechar.Text = "Alt + F"; TxtAtalhoMinimizar.Text = "Alt + M";
-            AplicarNovosAtalhos(VK_A, VK_F, VK_M);
+            _pendAbrir = VK_A; _pendFechar = VK_F; _pendMinimizar = VK_M; _pendExpandir = VK_ESPACO;
+            TxtAtalhoAbrir.Text = "Alt + A"; TxtAtalhoFechar.Text = "Alt + F"; TxtAtalhoMinimizar.Text = "Alt + M"; TxtAtalhoExpandir.Text = "Alt + Espaço";
+            AplicarNovosAtalhos(VK_A, VK_F, VK_M, VK_ESPACO);
         }
         protected override void OnSourceInitialized(EventArgs e)
         {
@@ -375,6 +408,7 @@ namespace MeuDesktop
                 if (wParam.ToInt32() == HOTKEY_ABRIR) { AbrirJanelinha(); }
                 else if (wParam.ToInt32() == HOTKEY_FECHAR) { FecharJanelinha(); }
                 else if (wParam.ToInt32() == HOTKEY_MINIMIZAR) { MinimizarJanelinha(); }
+                else if (wParam.ToInt32() == HOTKEY_EXPANDIR) { AlternarTelaCheia(); }
                 handled = true;
             }
             return IntPtr.Zero;
@@ -485,7 +519,7 @@ namespace MeuDesktop
                 SubLojas.Background = _subJogosAtual == "Loja" ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubLojas.Foreground = Brushes.White;
                 SubFerramentas.Background = _subJogosAtual == "Ferramenta" ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubFerramentas.Foreground = Brushes.White; return;
             }
-            string corAtivo = TemaAtualDef?.CorAtivo ?? "#FF4DB8FF";
+            string corAtivo = ResolverCor(TemaAtualDef?.CorAtivo ?? "#FF4DB8FF");
             SubJogos.Background = _subJogosAtual == "Jogo" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubJogos.Foreground = _subJogosAtual == "Jogo" ? Brushes.Black : Brushes.White;
             SubLojas.Background = _subJogosAtual == "Loja" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubLojas.Foreground = _subJogosAtual == "Loja" ? Brushes.Black : Brushes.White;
             SubFerramentas.Background = _subJogosAtual == "Ferramenta" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubFerramentas.Foreground = _subJogosAtual == "Ferramenta" ? Brushes.Black : Brushes.White;
@@ -505,7 +539,7 @@ namespace MeuDesktop
                 SubDiario.Background = _subAppsAtual == "Diario" ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubDiario.Foreground = Brushes.White;
                 SubRaro.Background = _subAppsAtual == "Raro" ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubRaro.Foreground = Brushes.White; return;
             }
-            string corAtivo = TemaAtualDef?.CorAtivo ?? "#FF4DB8FF";
+            string corAtivo = ResolverCor(TemaAtualDef?.CorAtivo ?? "#FF4DB8FF");
             SubDiario.Background = _subAppsAtual == "Diario" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubDiario.Foreground = _subAppsAtual == "Diario" ? Brushes.Black : Brushes.White;
             SubRaro.Background = _subAppsAtual == "Raro" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubRaro.Foreground = _subAppsAtual == "Raro" ? Brushes.Black : Brushes.White;
         }

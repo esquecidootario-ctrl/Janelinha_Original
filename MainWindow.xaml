@@ -93,6 +93,7 @@
                         <TextBlock x:Name="TxtTitulo" Text="HOME" Foreground="White" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button x:Name="BtnMinimizar" Content="−" Click="BotaoMinimizar_Click" Width="30" Height="30" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand" FontSize="13" Margin="0,0,6,0"/>
+                            <Button x:Name="BtnExpandir" Content="▢" Click="BotaoExpandir_Click" Width="30" Height="30" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand" FontSize="13" Margin="0,0,6,0"/>
                             <Button x:Name="BtnFechar" Content="✕" Click="BotaoFechar_Click" Width="30" Height="30" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand" FontSize="13"/>
                         </StackPanel>
                     </Grid>
@@ -193,8 +194,12 @@
                     <Grid Grid.Row="1" x:Name="TelaPerfis" Visibility="Collapsed">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                            <TextBlock x:Name="TxtEstiloLabel" Text="ESTILO DA JANELINHA" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock x:Name="TxtEstiloLabel" Text="TEMAS EMBUTIDOS" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,8"/>
                             <StackPanel x:Name="PainelTemas" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="TxtMeusTemasLabel" Text="MEUS TEMAS" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,6,0,8"/>
+                            <StackPanel x:Name="PainelMeusTemas" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="TxtSemMeusTemas" Text="Nenhum tema criado ainda." Foreground="#FF666666" FontSize="11" Margin="0,0,0,6"/>
+                            <Button x:Name="BtnNovoTema" Content="+ NOVO TEMA" Click="BtnNovoTema_Click" Height="34" Margin="0,0,0,12" Background="#FF4DB8FF" Foreground="Black" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
                             <TextBlock x:Name="TxtMeusPerfisLabel" Text="MEUS PERFIS" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,8"/>
                             <ListBox x:Name="ListaPerfis" SelectionChanged="ListaPerfis_SelectionChanged" Background="#FF1A1A1A" BorderThickness="0" Foreground="White" Height="140">
                                 <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Nome}" Padding="8,10" FontSize="13"/></DataTemplate></ListBox.ItemTemplate>
@@ -203,6 +208,22 @@
                         </StackPanel>
                         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
+                                <TextBlock Text="EDITOR DE TEMA" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
+                                <TextBlock Text="NOME DO TEMA" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
+                                <TextBox x:Name="TxtNomeTema" Height="34" Background="#FF1A1A1A" Foreground="White" BorderThickness="0" Padding="10,8" Margin="0,0,0,10" TextChanged="EditorTema_TextChanged"/>
+                                <TextBlock Text="CORES (hex ou nome, ex: azul celeste) - a janela muda ao vivo" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,6,0"><TextBlock Text="Fundo" Foreground="White" FontSize="11" Margin="0,0,0,4"/><ComboBox x:Name="TxtCorFundo" Height="32" Background="White" Foreground="Black" MaxDropDownHeight="180" BorderThickness="0" Padding="8,6" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True" TextBoxBase.TextChanged="EditorTema_TextChanged"/></StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="0,0,6,0"><TextBlock Text="Borda" Foreground="White" FontSize="11" Margin="0,0,0,4"/><ComboBox x:Name="TxtCorBorda" Height="32" Background="White" Foreground="Black" MaxDropDownHeight="180" BorderThickness="0" Padding="8,6" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True" TextBoxBase.TextChanged="EditorTema_TextChanged"/></StackPanel>
+                                    <StackPanel Grid.Column="2" Margin="0,0,6,0"><TextBlock Text="Lateral" Foreground="White" FontSize="11" Margin="0,0,0,4"/><ComboBox x:Name="TxtCorSidebar" Height="32" Background="White" Foreground="Black" MaxDropDownHeight="180" BorderThickness="0" Padding="8,6" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True" TextBoxBase.TextChanged="EditorTema_TextChanged"/></StackPanel>
+                                    <StackPanel Grid.Column="3" Margin="0,0,6,0"><TextBlock Text="Texto" Foreground="White" FontSize="11" Margin="0,0,0,4"/><ComboBox x:Name="TxtCorTexto" Height="32" Background="White" Foreground="Black" MaxDropDownHeight="180" BorderThickness="0" Padding="8,6" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True" TextBoxBase.TextChanged="EditorTema_TextChanged"/></StackPanel>
+                                    <StackPanel Grid.Column="4"><TextBlock Text="Destaque" Foreground="White" FontSize="11" Margin="0,0,0,4"/><ComboBox x:Name="TxtCorDestaque" Height="32" Background="White" Foreground="Black" MaxDropDownHeight="180" BorderThickness="0" Padding="8,6" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True" TextBoxBase.TextChanged="EditorTema_TextChanged"/></StackPanel>
+                                </Grid>
+                                <WrapPanel Margin="0,0,0,18">
+                                    <Button Content="SALVAR TEMA" Click="BtnSalvarTema_Click" Width="130" Height="34" Background="#FF4DB8FF" Foreground="Black" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,8,0"/>
+                                    <Button Content="EXCLUIR TEMA" Click="BtnExcluirTema_Click" Width="130" Height="34" Background="#FF442222" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                                </WrapPanel>
                                 <TextBlock x:Name="TxtNomePerfilLabel" Text="NOME DO PERFIL" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
                                 <TextBox x:Name="TxtNomePerfil" Height="34" Background="#FF1A1A1A" Foreground="White" BorderThickness="0" Padding="10,8" Margin="0,0,0,14"/>
                                 <TextBlock x:Name="TxtWallpaperLabel" Text="WALLPAPER" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
@@ -234,10 +255,15 @@
                                 <TextBlock Text="Fechar para a bandeja" Foreground="White" FontSize="13" VerticalAlignment="Center"/>
                                 <TextBox x:Name="TxtAtalhoFechar" Grid.Column="1" Height="36" Background="#FF1A1A1A" Foreground="White" BorderThickness="0" Padding="10,8" IsReadOnly="True" Cursor="Hand" PreviewKeyDown="CaixaAtalho_PreviewKeyDown" Tag="FECHAR"/>
                             </Grid>
-                            <Grid Margin="0,0,0,20">
+                            <Grid Margin="0,0,0,12">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <TextBlock Text="Minimizar" Foreground="White" FontSize="13" VerticalAlignment="Center"/>
                                 <TextBox x:Name="TxtAtalhoMinimizar" Grid.Column="1" Height="36" Background="#FF1A1A1A" Foreground="White" BorderThickness="0" Padding="10,8" IsReadOnly="True" Cursor="Hand" PreviewKeyDown="CaixaAtalho_PreviewKeyDown" Tag="MINIMIZAR"/>
+                            </Grid>
+                            <Grid Margin="0,0,0,20">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Expandir / voltar" Foreground="White" FontSize="13" VerticalAlignment="Center"/>
+                                <TextBox x:Name="TxtAtalhoExpandir" Grid.Column="1" Height="36" Background="#FF1A1A1A" Foreground="White" BorderThickness="0" Padding="10,8" IsReadOnly="True" Cursor="Hand" PreviewKeyDown="CaixaAtalho_PreviewKeyDown" Tag="EXPANDIR"/>
                             </Grid>
                             <WrapPanel>
                                 <Button x:Name="BtnSalvarAtalhos" Content="OK" Click="BtnSalvarAtalhos_Click" Width="110" Height="36" Background="#FFFCEE0A" Foreground="Black" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,8,0"/>
