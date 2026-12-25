@@ -194,12 +194,11 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,12,0">
                             <TextBlock x:Name="TxtEstiloLabel" Text="ESTILO DA JANELINHA" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <Button x:Name="BtnTemaOriginal" Content="1. ORIGINAL 🔒" Click="BtnTemaOriginal_Click" Height="32" Margin="0,0,0,6" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                            <Button x:Name="BtnTemaOriginal" Content="1. ORIGINAL_DEFAULT 🔒" Click="BtnTemaOriginal_Click" Height="32" Margin="0,0,0,6" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand"/>
                             <Button x:Name="BtnTemaCyberpunk" Content="2. CYBERPUNK 🔒" Click="BtnTemaCyberpunk_Click" Height="32" Margin="0,0,0,6" Background="#FFFCEE0A" Foreground="Black" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
                             <Button x:Name="BtnTemaManga" Content="3. MANGÁ 🔒" Click="BtnTemaManga_Click" Height="32" Margin="0,0,0,6" Background="#FFFFFFFF" Foreground="Black" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
-                            <Button x:Name="BtnTemaPixel" Content="4. PIXELADO 🔒" Click="BtnTemaPixel_Click" Height="32" Margin="0,0,0,6" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand"/>
-                            <Button x:Name="BtnTemaMiranha" Content="5. MIRANHA 🔒" Click="BtnTemaMiranha_Click" Height="32" Margin="0,0,0,6" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand"/>
-                            <Button x:Name="BtnTemaRadar" Content="6. RADAR 🔒" Click="BtnTemaRadar_Click" Height="32" Margin="0,0,0,12" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                            <Button x:Name="BtnTemaMiranha" Content="4. MIRANHA 🔒" Click="BtnTemaMiranha_Click" Height="32" Margin="0,0,0,6" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                            <Button x:Name="BtnTemaRadar" Content="5. RADAR 🔒" Click="BtnTemaRadar_Click" Height="32" Margin="0,0,0,12" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand"/>
                             <TextBlock x:Name="TxtMeusPerfisLabel" Text="MEUS PERFIS" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,8"/>
                             <ListBox x:Name="ListaPerfis" SelectionChanged="ListaPerfis_SelectionChanged" Background="#FF1A1A1A" BorderThickness="0" Foreground="White" Height="140">
                                 <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Nome}" Padding="8,10" FontSize="13"/></DataTemplate></ListBox.ItemTemplate>
