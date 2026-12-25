@@ -81,6 +81,11 @@ namespace MeuDesktop
 
         private void AplicarVisualRadar()
         {
+            RadarLayer.Visibility = Visibility.Visible;
+            RadarTopButtonWrap.Visibility = Visibility.Visible;
+            this.ForceCursor = true;
+            this.Cursor = System.Windows.Input.Cursors.None;
+            RadarDesligado();
         BootOverlay.Visibility = Visibility.Collapsed; MangaOverlay.Visibility = Visibility.Collapsed; MiranhaOverlay.Visibility = Visibility.Collapsed;
         TxtTitulo.Foreground = Brushes.White;
         }

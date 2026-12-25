@@ -87,6 +87,8 @@ namespace MeuDesktop
 
         private void AplicarVisualMiranha()
         {
+            MiniMiranhaBall.Visibility = Visibility.Visible;
+            try { var miniTema = (Storyboard)this.FindResource("AnimMiniMiranha"); miniTema.Begin(this, true); } catch { }
         MainBorder.Visibility = Visibility.Visible;
         MainBorder.CornerRadius = new CornerRadius(12); MainBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#E60A0A1E")); MainBorder.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF00D4FF")); MainBorder.BorderThickness = new Thickness(1);
         Sidebar.CornerRadius = new CornerRadius(12, 0, 0, 12); Sidebar.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF0A0A1E"));

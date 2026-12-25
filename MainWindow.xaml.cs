@@ -85,9 +85,10 @@ namespace MeuDesktop
                 {
                     string lido = File.ReadAllText(caminhoTema).Trim().ToUpper();
                     if (lido == "ORIGINAL") temaSalvo = "ORIGINAL_DEFAULT";
-                    else if (lido == "ORIGINAL_DEFAULT" || lido == "CYBERPUNK" || lido == "MANGA" || lido == "MIRANHA" || lido == "RADAR") temaSalvo = lido;
+                    else if (Temas.Any(t => t.Id == lido)) temaSalvo = lido;
                 }
             } catch { }
+            CriarBotoesTemas();
             AplicarTema(temaSalvo);
             GarantirInicializacao();
         }
@@ -160,10 +161,9 @@ namespace MeuDesktop
         {
             try
             {
-                if (_temaAtual == "RADAR") { AbrirJanelinhaRadar(); return; }
-                if (_temaAtual == "MIRANHA") { await AbrirJanelinhaMiranha(); return; }
-                if (_temaAtual != "CYBERPUNK" && _temaAtual != "MANGA")
+                if (TemaAtualDef?.Abrir != null) { await TemaAtualDef.Abrir(); return; }
                 {
+
                     MainBorder.Visibility = Visibility.Visible;
                     ConteudoPrincipal.Opacity = 1; Sidebar.Opacity = 1;
                     BootOverlay.Visibility = Visibility.Collapsed;
@@ -173,8 +173,6 @@ namespace MeuDesktop
                     try { var sbSimplesAbrir = (Storyboard)this.FindResource("AnimAbrir"); sbSimplesAbrir.Begin(this, true); } catch { }
                     return;
                 }
-                if (_temaAtual == "MANGA") { await AbrirJanelinhaManga(); return; }
-                await AbrirJanelinhaCyberpunk();
             } catch { _traduzindoManga = false; _carregandoMiranha = false; _apertandoRadar = false; _fechandoRadar = false; BootOverlay.Visibility = Visibility.Collapsed; MangaOverlay.Visibility = Visibility.Collapsed; MiranhaOverlay.Visibility = Visibility.Collapsed; MainBorder.Visibility = Visibility.Visible; MainBorder.Opacity = 1; ConteudoPrincipal.Opacity = 1; Sidebar.Opacity = 1; }
         }
 
@@ -192,7 +190,7 @@ namespace MeuDesktop
 
         private void RestaurarPortuguesTemas()
         {
-            BtnTemaOriginal.Content = "1. ORIGINAL_DEFAULT 🔒"; BtnTemaCyberpunk.Content = "2. CYBERPUNK 🔒"; BtnTemaManga.Content = "3. MANGÁ 🔒"; BtnTemaMiranha.Content = "4. MIRANHA 🔒"; BtnTemaRadar.Content = "5. RADAR 🔒";
+            foreach (var tema in Temas) if (tema.Botao != null) tema.Botao.Content = tema.Nome;
         }
 
         private void AplicarCoresTexto(bool manga)
@@ -210,32 +208,21 @@ namespace MeuDesktop
         private void AplicarTema(string tema)
         {
             _temaAtual = tema;
-            if (tema != "MANGA") RestaurarPortuguesTotal();
-            else RestaurarPortuguesTemas();
-            AplicarCoresTexto(tema == "MANGA");
-            MiniMiranhaBall.Visibility = tema == "MIRANHA" ? Visibility.Visible : Visibility.Collapsed;
-            RadarLayer.Visibility = tema == "RADAR" ? Visibility.Visible : Visibility.Collapsed;
-            RadarTopButtonWrap.Visibility = tema == "RADAR" ? Visibility.Visible : Visibility.Collapsed;
+            // Estado neutro: cada tema liga so o que e dele no AplicarVisual.
+            RestaurarPortuguesTotal();
+            AplicarCoresTexto(false);
+            MiniMiranhaBall.Visibility = Visibility.Collapsed;
+            RadarLayer.Visibility = Visibility.Collapsed;
+            RadarTopButtonWrap.Visibility = Visibility.Collapsed;
             RadarCursorLayer.Visibility = Visibility.Collapsed;
-            this.ForceCursor = tema == "RADAR";
-            this.Cursor = tema == "RADAR" ? Cursors.None : Cursors.Arrow;
-            if (tema != "RADAR") { ConteudoPrincipal.Opacity = 1; Sidebar.Opacity = 1; }
-            if (tema == "MIRANHA") { try { var miniTema = (Storyboard)this.FindResource("AnimMiniMiranha"); miniTema.Begin(this, true); } catch { } }
-            if (tema == "RADAR") { RadarDesligado(); RadarTopButtonWrap.Visibility = Visibility.Visible; }
-            if (tema == "ORIGINAL_DEFAULT") AplicarVisualOriginal();
-            else if (tema == "CYBERPUNK") AplicarVisualCyberpunk();
-            else if (tema == "MANGA") AplicarVisualManga();
-            else if (tema == "MIRANHA") AplicarVisualMiranha();
-            else if (tema == "RADAR") AplicarVisualRadar();
+            this.ForceCursor = false;
+            this.Cursor = Cursors.Arrow;
+            ConteudoPrincipal.Opacity = 1; Sidebar.Opacity = 1;
+            TemaAtualDef?.AplicarVisual?.Invoke();
             AtualizarJogos(); AtualizarApps();
             try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tema.txt"), tema); } catch { }
         }
 
-        private void BtnTemaOriginal_Click(object sender, RoutedEventArgs e) => AplicarTema("ORIGINAL_DEFAULT");
-        private void BtnTemaCyberpunk_Click(object sender, RoutedEventArgs e) => AplicarTema("CYBERPUNK");
-        private void BtnTemaManga_Click(object sender, RoutedEventArgs e) => AplicarTema("MANGA");
-        private void BtnTemaMiranha_Click(object sender, RoutedEventArgs e) => AplicarTema("MIRANHA");
-        private void BtnTemaRadar_Click(object sender, RoutedEventArgs e) => AplicarTema("RADAR");
 
         private async void MostrarTela(string tela)
         {
@@ -498,7 +485,7 @@ namespace MeuDesktop
                 SubLojas.Background = _subJogosAtual == "Loja" ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubLojas.Foreground = Brushes.White;
                 SubFerramentas.Background = _subJogosAtual == "Ferramenta" ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubFerramentas.Foreground = Brushes.White; return;
             }
-            string corAtivo = _temaAtual == "CYBERPUNK" ? "#FFFCEE0A" : _temaAtual == "MIRANHA" ? "#FF00D4FF" : _temaAtual == "RADAR" ? "#FF00FF88" : "#FF4DB8FF";
+            string corAtivo = TemaAtualDef?.CorAtivo ?? "#FF4DB8FF";
             SubJogos.Background = _subJogosAtual == "Jogo" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubJogos.Foreground = _subJogosAtual == "Jogo" ? Brushes.Black : Brushes.White;
             SubLojas.Background = _subJogosAtual == "Loja" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubLojas.Foreground = _subJogosAtual == "Loja" ? Brushes.Black : Brushes.White;
             SubFerramentas.Background = _subJogosAtual == "Ferramenta" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubFerramentas.Foreground = _subJogosAtual == "Ferramenta" ? Brushes.Black : Brushes.White;
@@ -518,7 +505,7 @@ namespace MeuDesktop
                 SubDiario.Background = _subAppsAtual == "Diario" ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubDiario.Foreground = Brushes.White;
                 SubRaro.Background = _subAppsAtual == "Raro" ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubRaro.Foreground = Brushes.White; return;
             }
-            string corAtivo = _temaAtual == "CYBERPUNK" ? "#FFFCEE0A" : _temaAtual == "MIRANHA" ? "#FF00D4FF" : _temaAtual == "RADAR" ? "#FF00FF88" : "#FF4DB8FF";
+            string corAtivo = TemaAtualDef?.CorAtivo ?? "#FF4DB8FF";
             SubDiario.Background = _subAppsAtual == "Diario" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubDiario.Foreground = _subAppsAtual == "Diario" ? Brushes.Black : Brushes.White;
             SubRaro.Background = _subAppsAtual == "Raro" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubRaro.Foreground = _subAppsAtual == "Raro" ? Brushes.Black : Brushes.White;
         }

@@ -1,6 +1,12 @@
-﻿bin/
+bin/
 obj/
 *.user
 .vs/
 
 assets/wallpapers/
+
+# Dados pessoais de cada maquina (listas, perfis e escolhas salvas)
+jogos.json
+perfis.json
+tema.txt
+atalhos.json

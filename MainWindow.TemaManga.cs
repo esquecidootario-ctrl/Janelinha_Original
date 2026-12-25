@@ -46,7 +46,7 @@ namespace MeuDesktop
             if (_telaAtual == "HOME") { TxtTitulo.Text = "ホーム"; TxtPerfilAtual.Text = "すべてのアプリ"; }
             else if (_telaAtual == "JOGOS") { TxtTitulo.Text = "ゲーム"; SubJogos.Content = "私のゲーム"; SubLojas.Content = "店"; SubFerramentas.Content = "遊ぶためのツール"; BtnAddJogos.Content = "+ 追加"; }
             else if (_telaAtual == "APPS") { TxtTitulo.Text = "アプリ"; SubDiario.Content = "毎日使う"; SubRaro.Content = "ほとんど使わない"; BtnAddApps.Content = "+ 追加"; }
-            else if (_telaAtual == "PERFIS") { TxtTitulo.Text = "プロフィール"; TxtEstiloLabel.Text = "ウィンドウのスタイル"; TxtMeusPerfisLabel.Text = "私のプロフィール"; BtnNovoPerfil.Content = "+ 新しいプロフィール"; TxtNomePerfilLabel.Text = "プロフィール名"; TxtWallpaperLabel.Text = "壁紙"; BtnEscolherWallpaper.Content = "壁紙を選ぶ..."; TxtAppsPerfilLabel.Text = "このプロフィールのアプリ"; BtnSalvarPerfil.Content = "保存"; BtnAplicarPerfil.Content = "適用"; BtnExcluirPerfil.Content = "削除"; BtnTemaOriginal.Content = "1. オリジナル 🔒"; BtnTemaCyberpunk.Content = "2. サイバーパンク 🔒"; BtnTemaManga.Content = "3. マンガ 🔒"; BtnTemaMiranha.Content = "4. スパイダーマン 🔒"; BtnTemaRadar.Content = "5. レーダー 🔒"; }
+            else if (_telaAtual == "PERFIS") { TxtTitulo.Text = "プロフィール"; TxtEstiloLabel.Text = "ウィンドウのスタイル"; TxtMeusPerfisLabel.Text = "私のプロフィール"; BtnNovoPerfil.Content = "+ 新しいプロフィール"; TxtNomePerfilLabel.Text = "プロフィール名"; TxtWallpaperLabel.Text = "壁紙"; BtnEscolherWallpaper.Content = "壁紙を選ぶ..."; TxtAppsPerfilLabel.Text = "このプロフィールのアプリ"; BtnSalvarPerfil.Content = "保存"; BtnAplicarPerfil.Content = "適用"; BtnExcluirPerfil.Content = "削除"; foreach (var tema in Temas) if (tema.Botao != null) tema.Botao.Content = tema.NomeJapones; }
         }
 
         private async Task TraduzirTelaAtual()
@@ -91,6 +91,8 @@ namespace MeuDesktop
 
         private void AplicarVisualManga()
         {
+            RestaurarPortuguesTemas();
+            AplicarCoresTexto(true);
         MainBorder.Visibility = Visibility.Visible;
         MainBorder.CornerRadius = new CornerRadius(12); MainBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFF5F5F0")); MainBorder.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF000000")); MainBorder.BorderThickness = new Thickness(4);
         Sidebar.CornerRadius = new CornerRadius(12, 0, 0, 12); Sidebar.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF111111"));
