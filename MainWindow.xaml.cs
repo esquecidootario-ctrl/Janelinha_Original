@@ -502,8 +502,10 @@ namespace MeuDesktop
                 SalvarApps();
             } catch { }
         }
+        private string _pastaHomeAtual = null;
         private void AtualizarHome()
         {
+            MontarPastasHome();
             if (_perfilAtivo != null && _perfilAtivo.Apps.Count > 0) { var f = _todosApps.Where(a => _perfilAtivo.Apps.Contains(a.Nome)).ToList(); ListaHome.ItemsSource = f; if (!_traduzindoManga) TxtPerfilAtual.Text = $"Perfil: {_perfilAtivo.Nome} • {f.Count} apps"; }
             else { ListaHome.ItemsSource = _todosApps; if (!_traduzindoManga) TxtPerfilAtual.Text = $"Todos os apps • {_todosApps.Count} apps"; }
         }
@@ -646,5 +648,76 @@ namespace MeuDesktop
                 SalvarPerfis(); CarregarPerfis(); AtualizarHome(); TxtNomePerfil.Text = ""; ImgPreviewWallpaper.Source = null; ListaAppsPerfil.ItemsSource = null;
             }
         }
+
+        // Redimensionar arrastando bordas/cantos (janela sem moldura do Windows)
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        private void BordaRedimensionar_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (_telaCheia) return;
+            var codigos = new System.Collections.Generic.Dictionary<string, int>
+            {
+                ["HTLEFT"] = 10, ["HTRIGHT"] = 11, ["HTTOP"] = 12, ["HTTOPLEFT"] = 13,
+                ["HTTOPRIGHT"] = 14, ["HTBOTTOM"] = 15, ["HTBOTTOMLEFT"] = 16, ["HTBOTTOMRIGHT"] = 17
+            };
+            string tag = (string)((FrameworkElement)sender).Tag;
+            if (!codigos.TryGetValue(tag, out int codigo)) return;
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            SendMessage(hwnd, 0xA1, (IntPtr)codigo, IntPtr.Zero);
+        }
+
+        // HOME em pastas por categoria, como o menu Iniciar
+        private void MontarPastasHome()
+        {
+            if (PastasHome == null) return;
+            string busca = TxtBuscaHome?.Text?.Trim().ToLower() ?? "";
+            var baseApps = (_perfilAtivo != null && _perfilAtivo.Apps.Count > 0)
+                ? _todosApps.Where(a => _perfilAtivo.Apps.Contains(a.Nome)).ToList() : _todosApps;
+            if (!string.IsNullOrEmpty(busca))
+            {
+                PastasHome.Visibility = Visibility.Collapsed;
+                BtnVoltarPastas.Visibility = Visibility.Collapsed;
+                ListaHome.Visibility = Visibility.Visible;
+                ListaHome.ItemsSource = baseApps.Where(a => a.Nome.ToLower().Contains(busca)).ToList();
+                return;
+            }
+            if (_pastaHomeAtual != null)
+            {
+                PastasHome.Visibility = Visibility.Collapsed;
+                BtnVoltarPastas.Visibility = Visibility.Visible;
+                ListaHome.Visibility = Visibility.Visible;
+                ListaHome.ItemsSource = baseApps.Where(a => a.Categoria == _pastaHomeAtual).ToList();
+                return;
+            }
+            BtnVoltarPastas.Visibility = Visibility.Collapsed;
+            ListaHome.Visibility = Visibility.Collapsed;
+            PastasHome.Visibility = Visibility.Visible;
+            PastasHome.Children.Clear();
+            var pastas = new[] { ("Jogo", "Jogos"), ("Loja", "Lojas"), ("Ferramenta", "Ferramentas"), ("Diario", "Uso diário"), ("Raro", "Raros") };
+            foreach (var (categoria, nome) in pastas)
+            {
+                var apps = baseApps.Where(a => a.Categoria == categoria).ToList();
+                var mini = new System.Windows.Controls.Primitives.UniformGrid { Rows = 2, Columns = 2, Width = 96, Height = 96 };
+                for (int i = 0; i < 4; i++)
+                    mini.Children.Add(i < apps.Count
+                        ? new Image { Source = apps[i].Icone, Width = 40, Height = 40, Margin = new Thickness(4) }
+                        : new Border { Width = 40, Height = 40, Margin = new Thickness(4) });
+                var conteudo = new StackPanel();
+                conteudo.Children.Add(mini);
+                conteudo.Children.Add(new TextBlock { Text = nome, Foreground = Brushes.White, FontSize = 12, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 8, 0, 0) });
+                conteudo.Children.Add(new TextBlock { Text = apps.Count + " apps", Foreground = new SolidColorBrush(Color.FromRgb(136, 136, 136)), FontSize = 10, TextAlignment = TextAlignment.Center });
+                var botao = new Button
+                {
+                    Content = conteudo, Width = 150, Height = 165, Margin = new Thickness(0, 0, 12, 12),
+                    Background = new SolidColorBrush(Color.FromRgb(26, 26, 26)), BorderThickness = new Thickness(0),
+                    Cursor = Cursors.Hand, Tag = categoria
+                };
+                botao.Click += (s2, e2) => { _pastaHomeAtual = categoria; AtualizarHome(); };
+                PastasHome.Children.Add(botao);
+            }
+        }
+        private void TxtBuscaHome_TextChanged(object sender, TextChangedEventArgs e) => AtualizarHome();
+        private void BtnVoltarPastas_Click(object sender, RoutedEventArgs e) { _pastaHomeAtual = null; AtualizarHome(); }
     }
 }
