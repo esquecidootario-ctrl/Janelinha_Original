@@ -80,6 +80,8 @@
                         <Button x:Name="BtnConfig" Grid.Row="1" Content="⚙️" Click="BtnConfig_Click" Height="50" FontSize="20" Background="Transparent" Foreground="White" BorderThickness="0" Cursor="Hand" Margin="8,0,8,8" ToolTip="Configurações"/>
                     </Grid>
                 </Border>
+                <Image x:Name="ImgTema" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,18,18" Stretch="Uniform" Visibility="Collapsed" IsHitTestVisible="False"/>
+                <Image x:Name="ImgPixelArtTema" Grid.Column="0" Width="64" Height="64" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,70" Visibility="Collapsed" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                 <Grid x:Name="MiniMiranhaBall" Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,14,0,0" Width="34" Height="34" Visibility="Collapsed" IsHitTestVisible="False">
                     <Ellipse Width="34" Height="34" Stroke="#FF00D4FF" StrokeThickness="1.5" Opacity="0.9"/>
                     <Ellipse x:Name="MiniGiro" Width="34" Height="34" Stroke="#FF00D4FF" StrokeThickness="2" StrokeDashArray="12 94" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5">
@@ -207,14 +209,21 @@
                             <StackPanel x:Name="PainelMeusTemas" Margin="0,0,0,6"/>
                             <TextBlock x:Name="TxtSemMeusTemas" Text="Nenhum tema criado ainda." Foreground="#FF666666" FontSize="11" Margin="0,0,0,6"/>
                             <Button x:Name="BtnNovoTema" Content="+ NOVO TEMA" Click="BtnNovoTema_Click" Height="34" Margin="0,0,0,12" Background="#FF4DB8FF" Foreground="Black" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
-                            <TextBlock x:Name="TxtMeusPerfisLabel" Text="MEUS PERFIS" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <ListBox x:Name="ListaPerfis" SelectionChanged="ListaPerfis_SelectionChanged" Background="#FF1A1A1A" BorderThickness="0" Foreground="White" Height="140">
-                                <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Nome}" Padding="8,10" FontSize="13"/></DataTemplate></ListBox.ItemTemplate>
-                            </ListBox>
-                            <Button x:Name="BtnNovoPerfil" Content="+ NOVO PERFIL" Click="BtnNovoPerfil_Click" Height="34" Margin="0,10,0,0" Background="#FFFCEE0A" Foreground="Black" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
                         </StackPanel>
-                        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer x:Name="PainelEditorTema" Grid.Column="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
                             <StackPanel>
+                                <Button Content="1. TELA DE LOADING  ▾" Tag="PainelLoading" Click="MenuDeslizante_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,9" Margin="0,0,0,8" Background="#FF1A1A1A" Foreground="White" FontWeight="Bold" FontSize="12" BorderThickness="0" Cursor="Hand"/>
+                                <StackPanel x:Name="PainelLoading" Height="0" Opacity="0" Visibility="Collapsed">
+                                <CheckBox x:Name="ChkTemLoading" Content="Este tema tem tela de loading" Foreground="White" Margin="0,0,0,8" Checked="EditorLoading_Mudou" Unchecked="EditorLoading_Mudou"/>
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="140"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,8,0"><TextBlock Text="Texto" Foreground="White" FontSize="11" Margin="0,0,0,4"/><TextBox x:Name="TxtTextoLoading" Height="32" Background="#FF1A1A1A" Foreground="White" BorderThickness="0" Padding="8,6" TextChanged="EditorLoading_Mudou"/></StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="Estilo" Foreground="White" FontSize="11" Margin="0,0,0,4"/><ComboBox x:Name="CmbEstiloLoading" Height="32" SelectionChanged="EditorLoading_Mudou"><ComboBoxItem Content="Barra"/><ComboBoxItem Content="Pontos"/><ComboBoxItem Content="Piscando"/></ComboBox></StackPanel>
+                                    <StackPanel Grid.Column="2"><TextBlock Text="Velocidade" Foreground="White" FontSize="11" Margin="0,0,0,4"/><ComboBox x:Name="CmbVelocidadeLoading" Height="32" SelectionChanged="EditorLoading_Mudou"><ComboBoxItem Content="Lenta"/><ComboBoxItem Content="Normal"/><ComboBoxItem Content="Rapida"/></ComboBox></StackPanel>
+                                </Grid>
+                                </StackPanel>
+                                <Button Content="2. CORES DO TEMA  ▾" Tag="PainelCores" Click="MenuDeslizante_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,9" Margin="0,0,0,8" Background="#FF1A1A1A" Foreground="White" FontWeight="Bold" FontSize="12" BorderThickness="0" Cursor="Hand"/>
+                                <StackPanel x:Name="PainelCores" Height="0" Opacity="0" Visibility="Collapsed">
                                 <TextBlock Text="EDITOR DE TEMA" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
                                 <TextBlock Text="NOME DO TEMA" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
                                 <TextBox x:Name="TxtNomeTema" Height="34" Background="#FF1A1A1A" Foreground="White" BorderThickness="0" Padding="10,8" Margin="0,0,0,10" TextChanged="EditorTema_TextChanged"/>
@@ -229,22 +238,12 @@
                                 </Grid>
                                 <WrapPanel Margin="0,0,0,18">
                                     <Button Content="SALVAR TEMA" Click="BtnSalvarTema_Click" Width="130" Height="34" Background="#FF4DB8FF" Foreground="Black" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,8,0"/>
+                                    <Button Content="🖼 IMAGEM PEQUENA" Tag="PEQUENA" Click="BtnImagemTema_Click" Width="150" Height="34" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand" Margin="0,0,8,0"/>
+                                    <Button Content="🖼 IMAGEM GRANDE" Tag="GRANDE" Click="BtnImagemTema_Click" Width="150" Height="34" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand" Margin="0,0,8,0"/>
+                                    <Button Content="🎨 PIXEL ART" Click="BtnPixelArt_Click" Width="130" Height="34" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand" Margin="0,0,8,0"/>
                                     <Button Content="EXCLUIR TEMA" Click="BtnExcluirTema_Click" Width="130" Height="34" Background="#FF442222" Foreground="White" BorderThickness="0" Cursor="Hand"/>
                                 </WrapPanel>
-                                <TextBlock x:Name="TxtNomePerfilLabel" Text="NOME DO PERFIL" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
-                                <TextBox x:Name="TxtNomePerfil" Height="34" Background="#FF1A1A1A" Foreground="White" BorderThickness="0" Padding="10,8" Margin="0,0,0,14"/>
-                                <TextBlock x:Name="TxtWallpaperLabel" Text="WALLPAPER" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
-                                <Border Background="#FF1A1A1A" CornerRadius="8" Height="120" Margin="0,0,0,8"><Image x:Name="ImgPreviewWallpaper" Stretch="UniformToFill"/></Border>
-                                <Button x:Name="BtnEscolherWallpaper" Content="ESCOLHER WALLPAPER..." Click="BtnEscolherWallpaper_Click" Height="32" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand" Margin="0,0,0,16"/>
-                                <TextBlock x:Name="TxtAppsPerfilLabel" Text="APPS DESTE PERFIL" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
-                                <ItemsControl x:Name="ListaAppsPerfil">
-                                    <ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Nome}" IsChecked="{Binding Selecionado}" Foreground="White" Margin="0,0,0,6" FontSize="12"/></DataTemplate></ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <WrapPanel Margin="0,16,0,0">
-                                    <Button x:Name="BtnSalvarPerfil" Content="SALVAR" Click="BtnSalvarPerfil_Click" Width="110" Height="34" Background="#FFFCEE0A" Foreground="Black" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,8,0"/>
-                                    <Button x:Name="BtnAplicarPerfil" Content="APLICAR" Click="BtnAplicarPerfil_Click" Width="110" Height="34" Background="#FF222222" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Margin="0,0,8,0"/>
-                                    <Button x:Name="BtnExcluirPerfil" Content="EXCLUIR" Click="BtnExcluirPerfil_Click" Width="110" Height="34" Background="#FF442222" Foreground="White" BorderThickness="0" Cursor="Hand"/>
-                                </WrapPanel>
+                                </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>

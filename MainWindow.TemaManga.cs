@@ -46,7 +46,7 @@ namespace MeuDesktop
             if (_telaAtual == "HOME") { TxtTitulo.Text = "ホーム"; TxtPerfilAtual.Text = "すべてのアプリ"; }
             else if (_telaAtual == "JOGOS") { TxtTitulo.Text = "ゲーム"; SubJogos.Content = "私のゲーム"; SubLojas.Content = "店"; SubFerramentas.Content = "遊ぶためのツール"; BtnAddJogos.Content = "+ 追加"; }
             else if (_telaAtual == "APPS") { TxtTitulo.Text = "アプリ"; SubDiario.Content = "毎日使う"; SubRaro.Content = "ほとんど使わない"; BtnAddApps.Content = "+ 追加"; }
-            else if (_telaAtual == "PERFIS") { TxtTitulo.Text = "カスタマイズ"; TxtEstiloLabel.Text = "内蔵テーマ"; TxtMeusTemasLabel.Text = "マイテーマ"; TxtSemMeusTemas.Text = "まだテーマがありません。"; TxtMeusPerfisLabel.Text = "私のプロフィール"; BtnNovoPerfil.Content = "+ 新しいプロフィール"; TxtNomePerfilLabel.Text = "プロフィール名"; TxtWallpaperLabel.Text = "壁紙"; BtnEscolherWallpaper.Content = "壁紙を選ぶ..."; TxtAppsPerfilLabel.Text = "このプロフィールのアプリ"; BtnSalvarPerfil.Content = "保存"; BtnAplicarPerfil.Content = "適用"; BtnExcluirPerfil.Content = "削除"; foreach (var tema in Temas) if (tema.Botao != null) tema.Botao.Content = tema.NomeJapones; }
+            else if (_telaAtual == "PERFIS") { TxtTitulo.Text = "カスタマイズ"; TxtEstiloLabel.Text = "内蔵テーマ"; TxtMeusTemasLabel.Text = "マイテーマ"; TxtSemMeusTemas.Text = "まだテーマがありません。"; foreach (var tema in Temas) if (tema.Botao != null) tema.Botao.Content = tema.NomeJapones; }
         }
 
         private async Task TraduzirTelaAtual()
@@ -55,7 +55,7 @@ namespace MeuDesktop
             if (_telaAtual == "HOME")
             {
                 TxtTitulo.Text = "ホーム"; await Task.Delay(280); TxtTitulo.Text = "HOME";
-                TxtPerfilAtual.Text = "すべてのアプリ"; await Task.Delay(240); TxtPerfilAtual.Text = _perfilAtivo != null ? $"Perfil: {_perfilAtivo.Nome}" : $"Todos os apps • {_todosApps.Count} apps";
+                TxtPerfilAtual.Text = "すべてのアプリ"; await Task.Delay(240); TxtPerfilAtual.Text = $"Todos os apps • {_todosApps.Count} apps";
             }
             else if (_telaAtual == "JOGOS")
             {
@@ -76,16 +76,7 @@ namespace MeuDesktop
             {
                 TxtTitulo.Text = "カスタマイズ"; await Task.Delay(280); TxtTitulo.Text = "PERSONALIZAÇÃO";
                 TxtEstiloLabel.Text = "内蔵テーマ"; await Task.Delay(200); TxtEstiloLabel.Text = "TEMAS EMBUTIDOS";
-                TxtMeusTemasLabel.Text = "マイテーマ"; await Task.Delay(200); TxtMeusTemasLabel.Text = "MEUS TEMAS";
-                TxtMeusPerfisLabel.Text = "私のプロフィール"; await Task.Delay(200); TxtMeusPerfisLabel.Text = "MEUS PERFIS";
-                BtnNovoPerfil.Content = "+ 新しいプロフィール"; await Task.Delay(200); BtnNovoPerfil.Content = "+ NOVO PERFIL";
-                TxtNomePerfilLabel.Text = "プロフィール名"; await Task.Delay(180); TxtNomePerfilLabel.Text = "NOME DO PERFIL";
-                TxtWallpaperLabel.Text = "壁紙"; await Task.Delay(180); TxtWallpaperLabel.Text = "WALLPAPER";
-                BtnEscolherWallpaper.Content = "壁紙を選ぶ..."; await Task.Delay(180); BtnEscolherWallpaper.Content = "ESCOLHER WALLPAPER...";
-                TxtAppsPerfilLabel.Text = "このプロフィールのアプリ"; await Task.Delay(180); TxtAppsPerfilLabel.Text = "APPS DESTE PERFIL";
-                BtnSalvarPerfil.Content = "保存"; await Task.Delay(160); BtnSalvarPerfil.Content = "SALVAR";
-                BtnAplicarPerfil.Content = "適用"; await Task.Delay(160); BtnAplicarPerfil.Content = "APLICAR";
-                BtnExcluirPerfil.Content = "削除"; await Task.Delay(160); BtnExcluirPerfil.Content = "EXCLUIR";
+                TxtMeusTemasLabel.Text = "マイテーマ"; await Task.Delay(200); TxtMeusTemasLabel.Text = "MEUS TEMAS"; await Task.Delay(200); await Task.Delay(200); await Task.Delay(180); await Task.Delay(180); await Task.Delay(180); await Task.Delay(180); await Task.Delay(160); await Task.Delay(160); await Task.Delay(160);
                 RestaurarPortuguesTemas();
             }
         }
@@ -99,8 +90,7 @@ namespace MeuDesktop
         Sidebar.CornerRadius = new CornerRadius(12, 0, 0, 12); Sidebar.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF111111"));
         BootOverlay.Visibility = Visibility.Collapsed; MiranhaOverlay.Visibility = Visibility.Collapsed;
         BtnAddJogos.Background = Brushes.Black; BtnAddJogos.Foreground = Brushes.White; BtnAddApps.Background = Brushes.Black; BtnAddApps.Foreground = Brushes.White;
-        BtnNovoPerfil.Background = Brushes.Black; BtnNovoPerfil.Foreground = Brushes.White; BtnSalvarPerfil.Background = Brushes.Black; BtnSalvarPerfil.Foreground = Brushes.White;
-        TxtBuscaJogos.Background = Brushes.White; TxtBuscaJogos.Foreground = Brushes.Black; TxtBuscaApps.Background = Brushes.White; TxtBuscaApps.Foreground = Brushes.Black; TxtNomePerfil.Background = Brushes.White; TxtNomePerfil.Foreground = Brushes.Black;
+        TxtBuscaJogos.Background = Brushes.White; TxtBuscaJogos.Foreground = Brushes.Black; TxtBuscaApps.Background = Brushes.White; TxtBuscaApps.Foreground = Brushes.Black;
         }
     }
 }

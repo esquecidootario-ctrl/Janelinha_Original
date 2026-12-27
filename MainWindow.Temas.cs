@@ -10,6 +10,7 @@ using System.Text.Json;
 using System.Windows.Input;
 using System.Runtime.InteropServices;
 using System.Windows.Media.Imaging;
+using System.Windows.Media.Animation;
 
 namespace MeuDesktop
 {
@@ -33,11 +34,11 @@ namespace MeuDesktop
         private List<TemaDef> _temas;
         private List<TemaDef> Temas => _temas ??= new List<TemaDef>
         {
-            new TemaDef { Id = "ORIGINAL_DEFAULT", CorAtivo = "#FF4DB8FF", NomeJapones = "1. オリジナル 🔒", CorBotao = "#FF222222", CorTextoBotao = "White", Nome = "1. ORIGINAL_DEFAULT 🔒", AplicarVisual = AplicarVisualOriginal, Abrir = null },
-            new TemaDef { Id = "CYBERPUNK", CorAtivo = "#FFFCEE0A", NomeJapones = "2. サイバーパンク 🔒", CorBotao = "#FFFCEE0A", CorTextoBotao = "Black", Nome = "2. CYBERPUNK 🔒", AplicarVisual = AplicarVisualCyberpunk, Abrir = AbrirJanelinhaCyberpunk },
-            new TemaDef { Id = "MANGA", CorAtivo = "#FF4DB8FF", NomeJapones = "3. マンガ 🔒", CorBotao = "#FFFFFFFF", CorTextoBotao = "Black", Nome = "3. MANGÁ 🔒", AplicarVisual = AplicarVisualManga, Abrir = AbrirJanelinhaManga },
-            new TemaDef { Id = "MIRANHA", CorAtivo = "#FF00D4FF", NomeJapones = "4. スパイダーマン 🔒", CorBotao = "#FF222222", CorTextoBotao = "White", Nome = "4. MIRANHA 🔒", AplicarVisual = AplicarVisualMiranha, Abrir = AbrirJanelinhaMiranha },
-            new TemaDef { Id = "RADAR", CorAtivo = "#FF00FF88", NomeJapones = "5. レーダー 🔒", CorBotao = "#FF222222", CorTextoBotao = "White", Nome = "5. RADAR 🔒", AplicarVisual = AplicarVisualRadar, Abrir = () => { AbrirJanelinhaRadar(); return Task.CompletedTask; } },
+            new TemaDef { Id = "ORIGINAL_DEFAULT", CorAtivo = "#FF4DB8FF", NomeJapones = "1. オリジナル", CorBotao = "#FF222222", CorTextoBotao = "White", Nome = "1. ORIGINAL_DEFAULT", AplicarVisual = AplicarVisualOriginal, Abrir = null },
+            new TemaDef { Id = "CYBERPUNK", CorAtivo = "#FFFCEE0A", NomeJapones = "2. サイバーパンク", CorBotao = "#FFFCEE0A", CorTextoBotao = "Black", Nome = "2. CYBERPUNK", AplicarVisual = AplicarVisualCyberpunk, Abrir = AbrirJanelinhaCyberpunk },
+            new TemaDef { Id = "MANGA", CorAtivo = "#FF4DB8FF", NomeJapones = "3. マンガ", CorBotao = "#FFFFFFFF", CorTextoBotao = "Black", Nome = "3. MANGÁ", AplicarVisual = AplicarVisualManga, Abrir = AbrirJanelinhaManga },
+            new TemaDef { Id = "MIRANHA", CorAtivo = "#FF00D4FF", NomeJapones = "4. スパイダーマン", CorBotao = "#FF222222", CorTextoBotao = "White", Nome = "4. MIRANHA", AplicarVisual = AplicarVisualMiranha, Abrir = AbrirJanelinhaMiranha },
+            new TemaDef { Id = "RADAR", CorAtivo = "#FF00FF88", NomeJapones = "5. レーダー", CorBotao = "#FF222222", CorTextoBotao = "White", Nome = "5. RADAR", AplicarVisual = AplicarVisualRadar, Abrir = () => { AbrirJanelinhaRadar(); return Task.CompletedTask; } },
         };
 
         private TemaDef TemaAtualDef => Temas.FirstOrDefault(t => t.Id == _temaAtual);
@@ -48,10 +49,19 @@ namespace MeuDesktop
             public string Id { get; set; } = "";
             public string Nome { get; set; } = "Meu tema";
             public string CorFundo { get; set; } = "#E6121212";
-            public string CorBorda { get; set; } = "#FF4DB8FF";
+            public string CorBorda { get; set; } = "#FF333333";
             public string CorSidebar { get; set; } = "#FF1A1A1A";
             public string CorTexto { get; set; } = "#FFFFFFFF";
-            public string CorDestaque { get; set; } = "#FF4DB8FF";
+            public string CorDestaque { get; set; } = "#FFFFFFFF";
+            public bool TemLoading { get; set; } = false;
+            public string TextoLoading { get; set; } = "CARREGANDO...";
+            public string EstiloLoading { get; set; } = "Barra";
+            public string VelocidadeLoading { get; set; } = "Normal";
+            public List<string> PixelArt { get; set; } = new();
+            public List<string> PixelArtQuadro2 { get; set; } = new();
+            public bool PixelArtAnimada { get; set; } = false;
+            public string ImagemPequena { get; set; } = "";
+            public string ImagemGrande { get; set; } = "";
         }
         private List<TemaCriado> _temasCriados = new();
         private TemaCriado _temaEditando;
@@ -70,7 +80,7 @@ namespace MeuDesktop
             {
                 Id = criado.Id, Nome = criado.Nome, NomeJapones = criado.Nome,
                 CorBotao = ResolverCor(criado.CorSidebar), CorTextoBotao = "White", CorAtivo = ResolverCor(criado.CorDestaque),
-                AplicarVisual = () => AplicarVisualTemaCriado(criado), Abrir = null
+                AplicarVisual = () => AplicarVisualTemaCriado(criado), Abrir = () => AbrirTemaCriado(criado)
             });
         }
 
@@ -98,9 +108,11 @@ namespace MeuDesktop
 
         private string ResolverCor(string texto)
         {
-            if (string.IsNullOrWhiteSpace(texto)) return texto;
+            if (string.IsNullOrWhiteSpace(texto)) return "#FF4DB8FF";
             string chave = texto.Trim().ToLower();
-            return CoresPorNome.TryGetValue(chave, out var hex) ? hex : texto.Trim();
+            if (CoresPorNome.TryGetValue(chave, out var hex)) return hex;
+            try { ColorConverter.ConvertFromString(texto.Trim()); return texto.Trim(); }
+            catch { return "#FF4DB8FF"; }
         }
 
         private SolidColorBrush Pincel(string hex, string padrao)
@@ -120,6 +132,8 @@ namespace MeuDesktop
             Sidebar.Background = Pincel(criado.CorSidebar, "#FF1A1A1A");
             BootOverlay.Visibility = Visibility.Collapsed; MangaOverlay.Visibility = Visibility.Collapsed; MiranhaOverlay.Visibility = Visibility.Collapsed;
             TxtTitulo.Foreground = Pincel(criado.CorTexto, "#FFFFFFFF");
+            MostrarPixelArtTema(criado);
+            MostrarImagemTema(criado);
         }
 
         private void RecriarBotoesMeusTemas()
@@ -139,9 +153,10 @@ namespace MeuDesktop
                     BorderThickness = new Thickness(0), Cursor = System.Windows.Input.Cursors.Hand
                 };
                 string id = criado.Id;
-                botao.Click += (s, e) => { AbrirEditorTema(criado); AplicarTema(id); };
+                botao.Click += (s, e) => AplicarTema(id);
                 ficha.Botao = botao;
-                PainelMeusTemas.Children.Add(botao);
+                var alvo = criado;
+                PainelMeusTemas.Children.Add(LinhaTemaComCadeado(botao, () => AbrirEditorTema(alvo)));
             }
         }
 
@@ -152,13 +167,17 @@ namespace MeuDesktop
             TxtCorFundo.Text = criado.CorFundo; TxtCorBorda.Text = criado.CorBorda;
             TxtCorSidebar.Text = criado.CorSidebar; TxtCorTexto.Text = criado.CorTexto;
             TxtCorDestaque.Text = criado.CorDestaque;
+            ChkTemLoading.IsChecked = criado.TemLoading;
+            TxtTextoLoading.Text = criado.TextoLoading;
+            foreach (ComboBoxItem item in CmbEstiloLoading.Items) if ((string)item.Content == criado.EstiloLoading) CmbEstiloLoading.SelectedItem = item;
+            foreach (ComboBoxItem item in CmbVelocidadeLoading.Items) if ((string)item.Content == criado.VelocidadeLoading) CmbVelocidadeLoading.SelectedItem = item;
         }
 
         private void BtnNovoTema_Click(object sender, RoutedEventArgs e)
         {
             var novo = new TemaCriado { Id = "CRIADO_" + DateTime.Now.Ticks, Nome = "Meu tema " + (_temasCriados.Count + 1) };
             _temasCriados.Add(novo); RegistrarTemaCriado(novo); SalvarTemasCriados();
-            RecriarBotoesMeusTemas(); AbrirEditorTema(novo); AplicarTema(novo.Id);
+            RecriarBotoesMeusTemas(); AbrirEditorTema(novo); AplicarTema(novo.Id); PainelEditorTema.Visibility = Visibility.Visible;
         }
 
         private void PrepararSugestoesCores()
@@ -174,9 +193,11 @@ namespace MeuDesktop
         {
             if (_temaEditando == null) return;
             _temaEditando.Nome = TxtNomeTema.Text;
-            _temaEditando.CorFundo = TxtCorFundo.Text.Trim(); _temaEditando.CorBorda = TxtCorBorda.Text.Trim();
-            _temaEditando.CorSidebar = TxtCorSidebar.Text.Trim(); _temaEditando.CorTexto = TxtCorTexto.Text.Trim();
-            _temaEditando.CorDestaque = TxtCorDestaque.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(TxtCorFundo.Text)) _temaEditando.CorFundo = TxtCorFundo.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(TxtCorBorda.Text)) _temaEditando.CorBorda = TxtCorBorda.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(TxtCorSidebar.Text)) _temaEditando.CorSidebar = TxtCorSidebar.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(TxtCorTexto.Text)) _temaEditando.CorTexto = TxtCorTexto.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(TxtCorDestaque.Text)) _temaEditando.CorDestaque = TxtCorDestaque.Text.Trim();
             if (_temaAtual == _temaEditando.Id) AplicarVisualTemaCriado(_temaEditando); // previa ao vivo
         }
 
@@ -214,7 +235,7 @@ namespace MeuDesktop
                 string id = tema.Id;
                 botao.Click += (s, e) => AplicarTema(id);
                 tema.Botao = botao;
-                PainelTemas.Children.Add(botao);
+                PainelTemas.Children.Add(LinhaTemaComCadeado(botao, () => { }));
             }
         }
 
@@ -395,6 +416,286 @@ namespace MeuDesktop
             overlay.KeyDown += (s, e) => { if (e.Key == Key.Escape) { overlay.Close(); _janelaCor?.Activate(); } };
             overlay.Show();
             overlay.Activate();
+        }
+
+        private async Task AbrirTemaCriado(TemaCriado criado)
+        {
+            if (!criado.TemLoading)
+            {
+                MainBorder.Visibility = Visibility.Visible; MainBorder.Opacity = 1;
+                ConteudoPrincipal.Opacity = 1; Sidebar.Opacity = 1;
+                BootOverlay.Visibility = Visibility.Collapsed;
+                try { var sb = (Storyboard)this.FindResource("AnimAbrir"); sb.Begin(this, true); } catch { }
+                return;
+            }
+            int passo = criado.VelocidadeLoading == "Rapida" ? 10 : criado.VelocidadeLoading == "Lenta" ? 40 : 22;
+            MainBorder.Visibility = Visibility.Visible; MainBorder.Opacity = 0;
+            ConteudoPrincipal.Opacity = 1; Sidebar.Opacity = 1;
+            BootOverlay.Background = Pincel(criado.CorFundo, "#FF0A0A0A");
+            BootOverlay.Visibility = Visibility.Visible; BootOverlay.Opacity = 1;
+            TxtSystemOnline.Foreground = Pincel(criado.CorDestaque, "#FFFCEE0A");
+            BarraCyber.Foreground = Pincel(criado.CorDestaque, "#FFFCEE0A");
+            BarraCyber.Visibility = criado.EstiloLoading == "Barra" ? Visibility.Visible : Visibility.Collapsed;
+            TxtSystemOnline.Text = criado.TextoLoading;
+            TxtCyberPct.Text = "0%"; BarraCyber.Value = 0;
+            for (int i = 0; i <= 100; i += 2)
+            {
+                BarraCyber.Value = i; TxtCyberPct.Text = i + "%";
+                if (criado.EstiloLoading == "Pontos") TxtSystemOnline.Text = criado.TextoLoading + new string('.', i / 25 % 4);
+                if (criado.EstiloLoading == "Piscando") TxtSystemOnline.Opacity = (i / 10) % 2 == 0 ? 1 : 0.15;
+                await Task.Delay(passo);
+            }
+            TxtSystemOnline.Opacity = 1;
+            BootOverlay.Opacity = 0; BootOverlay.Visibility = Visibility.Collapsed; MainBorder.Opacity = 1;
+            try { var sb = (Storyboard)this.FindResource("AnimAbrir"); sb.Begin(this, true); } catch { }
+        }
+
+        private void EditorLoading_Mudou(object sender, RoutedEventArgs e)
+        {
+            if (_temaEditando == null) return;
+            _temaEditando.TemLoading = ChkTemLoading.IsChecked == true;
+            _temaEditando.TextoLoading = TxtTextoLoading.Text;
+            _temaEditando.EstiloLoading = (CmbEstiloLoading.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Barra";
+            _temaEditando.VelocidadeLoading = (CmbVelocidadeLoading.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Normal";
+        }
+
+        // ---- Etapa 3: pixel art criada no programa (16x16, 1 ou 2 quadros) ----
+        private System.Windows.Threading.DispatcherTimer _timerPixel;
+        private bool _quadroPixel2 = false;
+
+        private WriteableBitmap GerarBitmapPixelArt(List<string> pixels)
+        {
+            int n = 16;
+            var bmp = new WriteableBitmap(n, n, 96, 96, PixelFormats.Bgra32, null);
+            var dados = new byte[n * n * 4];
+            for (int i = 0; i < n * n && i < pixels.Count; i++)
+            {
+                if (string.IsNullOrEmpty(pixels[i])) continue;
+                try
+                {
+                    var c = (Color)ColorConverter.ConvertFromString(ResolverCor(pixels[i]));
+                    dados[i * 4] = c.B; dados[i * 4 + 1] = c.G; dados[i * 4 + 2] = c.R; dados[i * 4 + 3] = c.A;
+                } catch { }
+            }
+            bmp.WritePixels(new Int32Rect(0, 0, n, n), dados, n * 4, 0);
+            return bmp;
+        }
+
+        private void MostrarPixelArtTema(TemaCriado criado)
+        {
+            _timerPixel?.Stop();
+            if (criado.PixelArt == null || criado.PixelArt.All(string.IsNullOrEmpty))
+            { ImgPixelArtTema.Visibility = Visibility.Collapsed; return; }
+            ImgPixelArtTema.Source = GerarBitmapPixelArt(criado.PixelArt);
+            ImgPixelArtTema.Visibility = Visibility.Visible;
+            if (criado.PixelArtAnimada && criado.PixelArtQuadro2 != null && criado.PixelArtQuadro2.Any(p => !string.IsNullOrEmpty(p)))
+            {
+                _timerPixel = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+                _timerPixel.Tick += (s, e) =>
+                {
+                    _quadroPixel2 = !_quadroPixel2;
+                    ImgPixelArtTema.Source = GerarBitmapPixelArt(_quadroPixel2 ? criado.PixelArtQuadro2 : criado.PixelArt);
+                };
+                _timerPixel.Start();
+            }
+        }
+
+        private void BtnPixelArt_Click(object sender, RoutedEventArgs e)
+        {
+            if (_temaEditando == null) { MessageBox.Show("Crie ou selecione um tema seu primeiro.", "Janelinha"); return; }
+            var criado = _temaEditando;
+            while (criado.PixelArt.Count < 256) criado.PixelArt.Add("");
+            while (criado.PixelArtQuadro2.Count < 256) criado.PixelArtQuadro2.Add("");
+            int quadro = 1;
+            var grade = new System.Windows.Controls.Primitives.UniformGrid { Rows = 16, Columns = 16, Width = 384, Height = 384 };
+            var botoes = new List<Button>();
+            var txtCorPixel = new TextBox { Text = criado.CorDestaque, Width = 180, Height = 32, Background = Brushes.White, Foreground = Brushes.Black, Padding = new Thickness(8, 6, 8, 6) };
+            bool borracha = false;
+            void Redesenhar()
+            {
+                var pixels = quadro == 1 ? criado.PixelArt : criado.PixelArtQuadro2;
+                for (int i = 0; i < 256; i++)
+                    botoes[i].Background = string.IsNullOrEmpty(pixels[i]) ? new SolidColorBrush(Color.FromRgb(34, 34, 34)) : Pincel(pixels[i], "#FF222222");
+            }
+            for (int i = 0; i < 256; i++)
+            {
+                int indice = i;
+                var b = new Button { BorderBrush = new SolidColorBrush(Color.FromRgb(60, 60, 60)), BorderThickness = new Thickness(0.5), Cursor = Cursors.Hand };
+                b.Click += (s, e) =>
+                {
+                    var pixels = quadro == 1 ? criado.PixelArt : criado.PixelArtQuadro2;
+                    pixels[indice] = borracha ? "" : ResolverCor(txtCorPixel.Text.Trim());
+                    Redesenhar(); MostrarPixelArtTema(criado);
+                };
+                botoes.Add(b); grade.Children.Add(b);
+            }
+            var chkAnimada = new CheckBox { Content = "Animada (alterna os 2 quadros)", Foreground = Brushes.White, IsChecked = criado.PixelArtAnimada, Margin = new Thickness(0, 10, 0, 0) };
+            chkAnimada.Checked += (s, e) => { criado.PixelArtAnimada = true; MostrarPixelArtTema(criado); };
+            chkAnimada.Unchecked += (s, e) => { criado.PixelArtAnimada = false; MostrarPixelArtTema(criado); };
+            Button Botao(string texto, Action acao)
+            {
+                var b = new Button { Content = texto, Height = 32, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(12, 0, 12, 0), Background = new SolidColorBrush(Color.FromRgb(34, 34, 34)), Foreground = Brushes.White, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
+                b.Click += (s, e) => acao();
+                return b;
+            }
+            var linha1 = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 8) };
+            linha1.Children.Add(new TextBlock { Text = "Cor:", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+            linha1.Children.Add(txtCorPixel);
+            linha1.Children.Add(Botao("Borracha", () => borracha = !borracha));
+            var linha2 = new WrapPanel();
+            linha2.Children.Add(Botao("Quadro 1", () => { quadro = 1; Redesenhar(); }));
+            linha2.Children.Add(Botao("Quadro 2", () => { quadro = 2; Redesenhar(); }));
+            linha2.Children.Add(Botao("Limpar quadro", () => { var p = quadro == 1 ? criado.PixelArt : criado.PixelArtQuadro2; for (int i = 0; i < 256; i++) p[i] = ""; Redesenhar(); MostrarPixelArtTema(criado); }));
+            linha2.Children.Add(Botao("Salvar pixel art", () => { SalvarTemasCriados(); MostrarPixelArtTema(criado); }));
+            linha2.Children.Add(Botao("Importar imagem", () =>
+            {
+                var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Imagens|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp", Title = "Escolher imagem para virar pixel art" };
+                if (dlg.ShowDialog() != true) return;
+                try
+                {
+                    var pixels = ConverterImagemPixelArt(dlg.FileName);
+                    if (quadro == 1) criado.PixelArt = pixels; else criado.PixelArtQuadro2 = pixels;
+                    Redesenhar(); MostrarPixelArtTema(criado);
+                }
+                catch (Exception ex) { MessageBox.Show("Não consegui converter essa imagem:\n" + ex.Message, "Janelinha"); }
+            }));
+            var painel = new StackPanel { Margin = new Thickness(16) };
+            painel.Children.Add(new TextBlock { Text = "PIXEL ART 16x16", Foreground = Brushes.White, FontSize = 13, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 10) });
+            painel.Children.Add(grade); painel.Children.Add(linha1); painel.Children.Add(linha2); painel.Children.Add(chkAnimada);
+            var janela = new Window
+            {
+                Title = "Janelinha - pixel art", Width = 580, Height = 640, ResizeMode = ResizeMode.NoResize,
+                Background = new SolidColorBrush(Color.FromRgb(22, 22, 22)), Content = painel,
+                Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner
+            };
+            Redesenhar();
+            janela.Show();
+        }
+
+        // ---- Etapa 4: converter imagem/foto em pixel art 16x16 ----
+        private List<string> ConverterImagemPixelArt(string caminho)
+        {
+            var img = new BitmapImage(new Uri(caminho));
+            int w = img.PixelWidth, h = img.PixelHeight;
+            var conv = new FormatConvertedBitmap(img, PixelFormats.Bgra32, null, 0);
+            var dados = new byte[w * h * 4];
+            conv.CopyPixels(dados, w * 4, 0);
+            int n = 16;
+            var resultado = new List<string>();
+            for (int gy = 0; gy < n; gy++)
+                for (int gx = 0; gx < n; gx++)
+                {
+                    int x0 = gx * w / n, x1 = Math.Max(x0 + 1, (gx + 1) * w / n);
+                    int y0 = gy * h / n, y1 = Math.Max(y0 + 1, (gy + 1) * h / n);
+                    long sb = 0, sg = 0, sr = 0, sa = 0, conta = 0;
+                    for (int y = y0; y < y1; y++)
+                        for (int x = x0; x < x1; x++)
+                        {
+                            int i = (y * w + x) * 4;
+                            sb += dados[i]; sg += dados[i + 1]; sr += dados[i + 2]; sa += dados[i + 3]; conta++;
+                        }
+                    byte a = (byte)(sa / conta);
+                    if (a < 40) { resultado.Add(""); continue; }
+                    // posteriza: reduz para degraus de cor, cara de pixel art
+                    byte Post(long soma) { int v = (int)(soma / conta); return (byte)(Math.Round(v / 51.0) * 51); }
+                    resultado.Add($"#FF{Post(sr):X2}{Post(sg):X2}{Post(sb):X2}");
+                }
+            return resultado;
+        }
+
+        // ---- Etapa 5: imagens do tema (pequena no padrao, grande na expandida) ----
+        private TemaCriado _temaComImagem;
+
+        private string CopiarImagemTema(string caminho)
+        {
+            string pasta = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "temas-criados");
+            Directory.CreateDirectory(pasta);
+            string destino = Path.Combine(pasta, DateTime.Now.Ticks + Path.GetExtension(caminho));
+            File.Copy(caminho, destino, true);
+            return Path.Combine("assets", "temas-criados", Path.GetFileName(destino));
+        }
+
+        private void MostrarImagemTema(TemaCriado criado)
+        {
+            _temaComImagem = criado;
+            string rel = _telaCheia && !string.IsNullOrEmpty(criado.ImagemGrande) ? criado.ImagemGrande : criado.ImagemPequena;
+            if (string.IsNullOrEmpty(rel)) { ImgTema.Visibility = Visibility.Collapsed; return; }
+            string caminho = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, rel);
+            if (!File.Exists(caminho)) { ImgTema.Visibility = Visibility.Collapsed; return; }
+            ImgTema.Source = new BitmapImage(new Uri(caminho));
+            ImgTema.Width = _telaCheia ? 420 : 140;
+            ImgTema.Height = _telaCheia ? 420 : 140;
+            ImgTema.Visibility = Visibility.Visible;
+        }
+
+        private void BtnImagemTema_Click(object sender, RoutedEventArgs e)
+        {
+            if (_temaEditando == null) { MessageBox.Show("Crie ou selecione um tema seu primeiro.", "Janelinha"); return; }
+            bool grande = (string)((Button)sender).Tag == "GRANDE";
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Imagens|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp", Title = grande ? "Imagem grande (tela expandida)" : "Imagem pequena (tamanho padrao)" };
+            if (dlg.ShowDialog() != true) return;
+            try
+            {
+                string rel = CopiarImagemTema(dlg.FileName);
+                if (grande) _temaEditando.ImagemGrande = rel; else _temaEditando.ImagemPequena = rel;
+                SalvarTemasCriados();
+                MostrarImagemTema(_temaEditando);
+            }
+            catch (Exception ex) { MessageBox.Show("Não consegui adicionar essa imagem:\n" + ex.Message, "Janelinha"); }
+        }
+
+        // Linha do tema com cadeado: editor escondido ate desbloquear
+        private Grid LinhaTemaComCadeado(Button botaoTema, Action desbloquear)
+        {
+            botaoTema.Margin = new Thickness(0);
+            var cadeado = new Button
+            {
+                Content = "🔒", Width = 34, Height = 32, Margin = new Thickness(6, 0, 0, 0),
+                Background = new SolidColorBrush(Color.FromRgb(34, 34, 34)), Foreground = Brushes.White,
+                BorderThickness = new Thickness(0), Cursor = System.Windows.Input.Cursors.Hand, FontSize = 13
+            };
+            cadeado.Click += (s, e) =>
+            {
+                bool aberto = (string)cadeado.Content == "🔓";
+                cadeado.Content = aberto ? "🔒" : "🔓";
+                if (aberto) { PainelEditorTema.Visibility = Visibility.Collapsed; return; }
+                desbloquear();
+                PainelEditorTema.Visibility = Visibility.Visible;
+            };
+            var grade = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grade.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(botaoTema, 0); Grid.SetColumn(cadeado, 1);
+            grade.Children.Add(botaoTema); grade.Children.Add(cadeado);
+            return grade;
+        }
+
+
+        // Menu que desce com animacao ao clicar no titulo
+        private void MenuDeslizante_Click(object sender, RoutedEventArgs e)
+        {
+            string nome = (string)((Button)sender).Tag;
+            var painel = nome == "PainelLoading" ? PainelLoading : PainelCores;
+            bool abrir = painel.Visibility != Visibility.Visible;
+            if (abrir)
+            {
+                painel.Visibility = Visibility.Visible;
+                painel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                double alvo = painel.DesiredSize.Height;
+                painel.Height = 0;
+                var anim = new DoubleAnimation(0, alvo, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+                anim.Completed += (s, ev) => { painel.BeginAnimation(FrameworkElement.HeightProperty, null); painel.BeginAnimation(UIElement.OpacityProperty, null); painel.Height = double.NaN; painel.Opacity = 1; };
+                painel.BeginAnimation(FrameworkElement.HeightProperty, anim);
+                painel.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
+            }
+            else
+            {
+                double atual = painel.ActualHeight;
+                var anim = new DoubleAnimation(atual, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
+                anim.Completed += (s, ev) => { painel.BeginAnimation(FrameworkElement.HeightProperty, null); painel.BeginAnimation(UIElement.OpacityProperty, null); painel.Visibility = Visibility.Collapsed; };
+                painel.BeginAnimation(FrameworkElement.HeightProperty, anim);
+                painel.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(180)));
+            }
         }
     }
 }

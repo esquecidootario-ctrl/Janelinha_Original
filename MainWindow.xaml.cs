@@ -29,7 +29,6 @@ namespace MeuDesktop
         [JsonIgnore] public ImageSource Icone { get; set; }
     }
     public class AppSelecao { public string Nome { get; set; } = ""; public bool Selecionado { get; set; } }
-    public class Perfil { public string Nome { get; set; } = "Novo Perfil"; public string Wallpaper { get; set; } = ""; public List<string> Apps { get; set; } = new(); }
 
     public partial class MainWindow : Window
     {
@@ -48,10 +47,7 @@ namespace MeuDesktop
         private Forms.NotifyIcon _tray;
         private bool _saindoDeVerdade = false;
         private List<Jogo> _todosApps = new();
-        private List<Perfil> _perfis = new();
-        private Perfil _perfilEditando = null;
         private string _wallpaperTemp = "";
-        private Perfil _perfilAtivo = null;
         private string _subJogosAtual = "Jogo";
         private string _subAppsAtual = "Diario";
         private string _temaAtual = "CYBERPUNK";
@@ -73,7 +69,7 @@ namespace MeuDesktop
             };
             CarregarAtalhos();
             CriarBandeja();
-            CarregarApps(); CarregarPerfis();
+            CarregarApps();
             this.Visibility = Visibility.Visible;
             this.ShowInTaskbar = true;
             this.WindowState = WindowState.Normal;
@@ -174,6 +170,7 @@ namespace MeuDesktop
                 this.WindowState = WindowState.Normal;
                 BtnExpandir.Content = "▢";
             }
+            if (_temaComImagem != null && _temaAtual == _temaComImagem.Id) MostrarImagemTema(_temaComImagem);
         }
         private void BotaoExpandir_Click(object sender, RoutedEventArgs e) => AlternarTelaCheia();
 
@@ -205,12 +202,9 @@ namespace MeuDesktop
         private void RestaurarPortuguesTotal()
         {
             TxtTitulo.Text = _telaAtual == "JOGOS" ? "JOGOS" : _telaAtual == "APPS" ? "OUTROS APPS" : _telaAtual == "PERFIS" ? "PERSONALIZAÇÃO" : _telaAtual == "CONFIG" ? "CONFIGURAÇÕES" : "HOME";
-            TxtPerfilAtual.Text = _perfilAtivo != null ? $"Perfil: {_perfilAtivo.Nome} • {_perfilAtivo.Apps.Count} apps" : $"Todos os apps • {_todosApps.Count} apps";
+            TxtPerfilAtual.Text = $"Todos os apps • {_todosApps.Count} apps";
             SubJogos.Content = "MEUS JOGOS"; SubLojas.Content = "LOJAS"; SubFerramentas.Content = "FERRAMENTAS P/ JOGAR"; BtnAddJogos.Content = "+ ADICIONAR";
             SubDiario.Content = "USO DIÁRIO"; SubRaro.Content = "QUASE NÃO USO"; BtnAddApps.Content = "+ ADICIONAR";
-            TxtEstiloLabel.Text = "TEMAS EMBUTIDOS"; TxtMeusTemasLabel.Text = "MEUS TEMAS"; TxtSemMeusTemas.Text = "Nenhum tema criado ainda."; TxtMeusPerfisLabel.Text = "MEUS PERFIS"; BtnNovoPerfil.Content = "+ NOVO PERFIL";
-            TxtNomePerfilLabel.Text = "NOME DO PERFIL"; TxtWallpaperLabel.Text = "WALLPAPER"; BtnEscolherWallpaper.Content = "ESCOLHER WALLPAPER...";
-            TxtAppsPerfilLabel.Text = "APPS DESTE PERFIL"; BtnSalvarPerfil.Content = "SALVAR"; BtnAplicarPerfil.Content = "APLICAR"; BtnExcluirPerfil.Content = "EXCLUIR";
             RestaurarPortuguesTemas();
         }
 
@@ -225,7 +219,6 @@ namespace MeuDesktop
             var corSub = manga ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF333333")) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF888888"));
             var corLabel = manga ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF888888"));
             TxtTitulo.Foreground = corTitulo; TxtPerfilAtual.Foreground = corSub;
-            TxtEstiloLabel.Foreground = corLabel; TxtMeusTemasLabel.Foreground = corLabel; TxtMeusPerfisLabel.Foreground = corLabel; TxtNomePerfilLabel.Foreground = corLabel; TxtWallpaperLabel.Foreground = corLabel; TxtAppsPerfilLabel.Foreground = corLabel;
             BtnFechar.Background = manga ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); BtnFechar.Foreground = Brushes.White;
         }
 
@@ -238,6 +231,8 @@ namespace MeuDesktop
             RestaurarPortuguesTotal();
             AplicarCoresTexto(false);
             MiniMiranhaBall.Visibility = Visibility.Collapsed;
+            ImgPixelArtTema.Visibility = Visibility.Collapsed;
+            ImgTema.Visibility = Visibility.Collapsed;
             RadarLayer.Visibility = Visibility.Collapsed;
             RadarTopButtonWrap.Visibility = Visibility.Collapsed;
             RadarCursorLayer.Visibility = Visibility.Collapsed;
@@ -506,8 +501,7 @@ namespace MeuDesktop
         private void AtualizarHome()
         {
             MontarPastasHome();
-            if (_perfilAtivo != null && _perfilAtivo.Apps.Count > 0) { var f = _todosApps.Where(a => _perfilAtivo.Apps.Contains(a.Nome)).ToList(); ListaHome.ItemsSource = f; if (!_traduzindoManga) TxtPerfilAtual.Text = $"Perfil: {_perfilAtivo.Nome} • {f.Count} apps"; }
-            else { ListaHome.ItemsSource = _todosApps; if (!_traduzindoManga) TxtPerfilAtual.Text = $"Todos os apps • {_todosApps.Count} apps"; }
+            ListaHome.ItemsSource = _todosApps; if (!_traduzindoManga) TxtPerfilAtual.Text = $"Todos os apps • {_todosApps.Count} apps";
         }
         private void AtualizarJogos()
         {
@@ -591,89 +585,12 @@ namespace MeuDesktop
             else novo.Categoria = Classificar(novo.Nome);
             _todosApps.Add(novo); novo.Icone = PegarIcone(novo); SalvarApps(); AtualizarHome(); AtualizarJogos(); AtualizarApps();
         }
-        private void CarregarPerfis()
-        {
-            try { string caminho = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "perfis.json"); if (File.Exists(caminho)) _perfis = JsonSerializer.Deserialize<List<Perfil>>(File.ReadAllText(caminho)) ?? new(); ListaPerfis.ItemsSource = null; ListaPerfis.ItemsSource = _perfis; } catch { }
-        }
-        private void SalvarPerfis() { try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "perfis.json"), JsonSerializer.Serialize(_perfis, new JsonSerializerOptions { WriteIndented = true })); } catch { } }
-        private void BtnNovoPerfil_Click(object sender, RoutedEventArgs e) { var novo = new Perfil { Nome = "Novo Perfil " + (_perfis.Count + 1) }; _perfis.Add(novo); SalvarPerfis(); CarregarPerfis(); ListaPerfis.SelectedItem = novo; }
-        private void ListaPerfis_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            _perfilEditando = ListaPerfis.SelectedItem as Perfil; if (_perfilEditando == null) return;
-            TxtNomePerfil.Text = _perfilEditando.Nome; _wallpaperTemp = _perfilEditando.Wallpaper;
-            string resolvido = ResolverWallpaper(_wallpaperTemp);
-            ImgPreviewWallpaper.Source = !string.IsNullOrEmpty(resolvido) && File.Exists(resolvido) ? new BitmapImage(new Uri(resolvido)) : null;
-            ListaAppsPerfil.ItemsSource = _todosApps.Select(a => new AppSelecao { Nome = a.Nome, Selecionado = _perfilEditando.Apps.Contains(a.Nome) }).ToList();
-        }
-        private void BtnEscolherWallpaper_Click(object sender, RoutedEventArgs e)
-        {
-            var dlg = new OpenFileDialog { Filter = "Imagens|*.jpg;*.jpeg;*.png;*.bmp" };
-            if (dlg.ShowDialog() != true) return;
-            try
-            {
-                string pastaAssets = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "wallpapers");
-                Directory.CreateDirectory(pastaAssets);
-                string destino = Path.Combine(pastaAssets, Path.GetFileName(dlg.FileName));
-                if (!string.Equals(Path.GetFullPath(dlg.FileName), Path.GetFullPath(destino), StringComparison.OrdinalIgnoreCase))
-                    File.Copy(dlg.FileName, destino, true);
-                _wallpaperTemp = "assets/wallpapers/" + Path.GetFileName(dlg.FileName);
-                ImgPreviewWallpaper.Source = new BitmapImage(new Uri(destino));
-            }
-            catch { _wallpaperTemp = dlg.FileName; ImgPreviewWallpaper.Source = new BitmapImage(new Uri(_wallpaperTemp)); }
-        }
-        private void BtnSalvarPerfil_Click(object sender, RoutedEventArgs e)
-        {
-            if (_perfilEditando == null) { MessageBox.Show("Seleciona um perfil ou cria um novo primeiro."); return; }
-            _perfilEditando.Nome = string.IsNullOrWhiteSpace(TxtNomePerfil.Text) ? _perfilEditando.Nome : TxtNomePerfil.Text;
-            _perfilEditando.Wallpaper = _wallpaperTemp;
-            var sel = (ListaAppsPerfil.ItemsSource as List<AppSelecao>) ?? new List<AppSelecao>();
-            _perfilEditando.Apps = sel.Where(a => a.Selecionado).Select(a => a.Nome).ToList();
-            SalvarPerfis(); CarregarPerfis(); MessageBox.Show($"Perfil '{_perfilEditando.Nome}' salvo!");
-        }
-        private void BtnAplicarPerfil_Click(object sender, RoutedEventArgs e)
-        {
-            if (_perfilEditando == null) return;
-            BtnSalvarPerfil_Click(sender, e); _perfilAtivo = _perfilEditando;
-            string wp = ResolverWallpaper(_perfilEditando.Wallpaper);
-            if (!string.IsNullOrEmpty(wp) && File.Exists(wp))
-                SystemParametersInfo(SPI_SETDESKWALLPAPER, 0, wp, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
-            AtualizarHome(); MostrarTela("HOME");
-        }
-        private void BtnExcluirPerfil_Click(object sender, RoutedEventArgs e)
-        {
-            if (_perfilEditando == null) return;
-            if (MessageBox.Show($"Excluir '{_perfilEditando.Nome}'?", "Excluir", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
-            {
-                _perfis.Remove(_perfilEditando); if (_perfilAtivo == _perfilEditando) _perfilAtivo = null;
-                SalvarPerfis(); CarregarPerfis(); AtualizarHome(); TxtNomePerfil.Text = ""; ImgPreviewWallpaper.Source = null; ListaAppsPerfil.ItemsSource = null;
-            }
-        }
-
-        // Redimensionar arrastando bordas/cantos (janela sem moldura do Windows)
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-
-        private void BordaRedimensionar_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-            if (_telaCheia) return;
-            var codigos = new System.Collections.Generic.Dictionary<string, int>
-            {
-                ["HTLEFT"] = 10, ["HTRIGHT"] = 11, ["HTTOP"] = 12, ["HTTOPLEFT"] = 13,
-                ["HTTOPRIGHT"] = 14, ["HTBOTTOM"] = 15, ["HTBOTTOMLEFT"] = 16, ["HTBOTTOMRIGHT"] = 17
-            };
-            string tag = (string)((FrameworkElement)sender).Tag;
-            if (!codigos.TryGetValue(tag, out int codigo)) return;
-            var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-            SendMessage(hwnd, 0xA1, (IntPtr)codigo, IntPtr.Zero);
-        }
-
         // HOME em pastas por categoria, como o menu Iniciar
         private void MontarPastasHome()
         {
             if (PastasHome == null) return;
             string busca = TxtBuscaHome?.Text?.Trim().ToLower() ?? "";
-            var baseApps = (_perfilAtivo != null && _perfilAtivo.Apps.Count > 0)
-                ? _todosApps.Where(a => _perfilAtivo.Apps.Contains(a.Nome)).ToList() : _todosApps;
+            var baseApps = _todosApps;
             if (!string.IsNullOrEmpty(busca))
             {
                 PastasHome.Visibility = Visibility.Collapsed;
@@ -719,5 +636,24 @@ namespace MeuDesktop
         }
         private void TxtBuscaHome_TextChanged(object sender, TextChangedEventArgs e) => AtualizarHome();
         private void BtnVoltarPastas_Click(object sender, RoutedEventArgs e) { _pastaHomeAtual = null; AtualizarHome(); }
+
+        // Redimensionar arrastando bordas/cantos (janela sem moldura do Windows)
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        private void BordaRedimensionar_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (_telaCheia) return;
+            var codigos = new System.Collections.Generic.Dictionary<string, int>
+            {
+                ["HTLEFT"] = 10, ["HTRIGHT"] = 11, ["HTTOP"] = 12, ["HTTOPLEFT"] = 13,
+                ["HTTOPRIGHT"] = 14, ["HTBOTTOM"] = 15, ["HTBOTTOMLEFT"] = 16, ["HTBOTTOMRIGHT"] = 17
+            };
+            string tag = (string)((FrameworkElement)sender).Tag;
+            if (!codigos.TryGetValue(tag, out int codigo)) return;
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            SendMessage(hwnd, 0xA1, (IntPtr)codigo, IntPtr.Zero);
+        }
+
     }
 }
