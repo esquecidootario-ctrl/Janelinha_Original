@@ -69,7 +69,7 @@ namespace MeuDesktop
             };
             CarregarAtalhos();
             CriarBandeja();
-            CarregarApps();
+            CarregarApps(); CarregarPosicaoBarra();
             this.Visibility = Visibility.Visible;
             this.ShowInTaskbar = true;
             this.WindowState = WindowState.Normal;
@@ -695,6 +695,61 @@ namespace MeuDesktop
                 };
                 PastasDestino.Children.Add(alvo);
             }
+        }
+
+        // Posicao da barra de botoes (Editar nas configuracoes)
+        private void PosicaoBarra_Click(object sender, RoutedEventArgs e)
+        {
+            string pos = (string)((Button)sender).Tag;
+            AplicarPosicaoBarra(pos);
+            try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "posicao-barra.txt"), pos); } catch { }
+        }
+        private void AplicarPosicaoBarra(string pos)
+        {
+            bool horizontal = pos == "INFERIOR" || pos == "SUPERIOR";
+            ConteudoPrincipal.ColumnDefinitions.Clear();
+            ConteudoPrincipal.RowDefinitions.Clear();
+            if (horizontal)
+            {
+                ConteudoPrincipal.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                ConteudoPrincipal.RowDefinitions.Add(new RowDefinition { Height = new GridLength(64) });
+                int linhaBarra = pos == "SUPERIOR" ? 0 : 1;
+                if (pos == "SUPERIOR") { ConteudoPrincipal.RowDefinitions[0].Height = new GridLength(64); ConteudoPrincipal.RowDefinitions[1].Height = new GridLength(1, GridUnitType.Star); }
+                Grid.SetRow(Sidebar, linhaBarra); Grid.SetColumn(Sidebar, 0);
+                Grid.SetRow(AreaConteudo, pos == "SUPERIOR" ? 1 : 0); Grid.SetColumn(AreaConteudo, 0);
+                BotoesBarra.Orientation = Orientation.Horizontal;
+                BotoesBarra.Margin = new Thickness(12, 7, 0, 0);
+                GradeBarra.RowDefinitions.Clear();
+                GradeBarra.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                Grid.SetRow(BotoesBarra, 0); Grid.SetRow(BtnConfig, 0);
+                foreach (Button b in BotoesBarra.Children.OfType<Button>()) { b.Width = 54; b.Margin = new Thickness(0, 0, 8, 0); }
+                BtnConfig.Width = 54; BtnConfig.HorizontalAlignment = HorizontalAlignment.Right; BtnConfig.Margin = new Thickness(0, 7, 12, 0);
+            }
+            else
+            {
+                ConteudoPrincipal.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
+                ConteudoPrincipal.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                int colunaBarra = pos == "DIREITA" ? 1 : 0;
+                if (pos == "DIREITA") { ConteudoPrincipal.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star); ConteudoPrincipal.ColumnDefinitions[1].Width = new GridLength(70); }
+                Grid.SetColumn(Sidebar, colunaBarra); Grid.SetRow(Sidebar, 0);
+                Grid.SetColumn(AreaConteudo, pos == "DIREITA" ? 0 : 1); Grid.SetRow(AreaConteudo, 0);
+                BotoesBarra.Orientation = Orientation.Vertical;
+                BotoesBarra.Margin = new Thickness(0, 90, 0, 0);
+                GradeBarra.RowDefinitions.Clear();
+                GradeBarra.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                GradeBarra.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetRow(BotoesBarra, 0); Grid.SetRow(BtnConfig, 1);
+                foreach (Button b in BotoesBarra.Children.OfType<Button>()) { b.Width = double.NaN; b.Margin = new Thickness(8, 0, 8, 8); }
+                BtnConfig.Width = double.NaN; BtnConfig.HorizontalAlignment = HorizontalAlignment.Stretch; BtnConfig.Margin = new Thickness(8, 0, 8, 8);
+            }
+        }
+        private void CarregarPosicaoBarra()
+        {
+            try
+            {
+                string caminho = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "posicao-barra.txt");
+                if (File.Exists(caminho)) AplicarPosicaoBarra(File.ReadAllText(caminho).Trim());
+            } catch { }
         }
     }
 }

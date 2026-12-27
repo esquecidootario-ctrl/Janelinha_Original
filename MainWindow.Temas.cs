@@ -685,7 +685,7 @@ namespace MeuDesktop
         private void MenuDeslizante_Click(object sender, RoutedEventArgs e)
         {
             string nome = (string)((Button)sender).Tag;
-            var painel = nome == "PainelLoading" ? PainelLoading : PainelCores;
+            var painel = (StackPanel)this.FindName(nome); if (painel == null) return;
             bool abrir = painel.Visibility != Visibility.Visible;
             if (abrir)
             {

@@ -69,9 +69,9 @@
                     <Ellipse Width="10" Height="10" Fill="#FFFFE66D" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="180,420,0,0" Opacity="0.9"/>
                 </Grid>
                 <Border x:Name="Sidebar" Grid.Column="0" Background="#FF1A1A1A" CornerRadius="12,0,0,12">
-                    <Grid>
+                    <Grid x:Name="GradeBarra">
                         <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <StackPanel Grid.Row="0" Margin="0,90,0,0">
+                        <StackPanel x:Name="BotoesBarra" Grid.Row="0" Margin="0,90,0,0">
                             <Button x:Name="BtnHome" Content="🏠" Click="BtnHome_Click" Height="50" FontSize="20" Background="#FF2A2A2A" Foreground="White" BorderThickness="0" Cursor="Hand" Margin="8,0,8,8"/>
                             <Button x:Name="BtnJogos" Visibility="Collapsed" Content="🎮" Click="BtnJogos_Click" Height="50" FontSize="20" Background="Transparent" Foreground="White" BorderThickness="0" Cursor="Hand" Margin="8,0,8,8"/>
                             <Button x:Name="BtnApps" Visibility="Collapsed" Content="📱" Click="BtnApps_Click" Height="50" FontSize="20" Background="Transparent" Foreground="White" BorderThickness="0" Cursor="Hand" Margin="8,0,8,8"/>
@@ -89,7 +89,7 @@
                     </Ellipse>
                     <Ellipse Width="8" Height="8" Fill="#FF00D4FF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Grid>
-                <Grid Grid.Column="1" Margin="16">
+                <Grid x:Name="AreaConteudo" Grid.Column="1" Margin="16">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <Grid Grid.Row="0" Margin="0,0,0,10">
                         <TextBlock x:Name="TxtTitulo" Text="HOME" Foreground="White" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
@@ -258,7 +258,8 @@
                     </Grid>
                     <Grid Grid.Row="1" x:Name="TelaConfig" Visibility="Collapsed">
                         <StackPanel MaxWidth="460" HorizontalAlignment="Left">
-                            <TextBlock Text="ATALHOS DO TECLADO" Foreground="#FF888888" FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
+                            <Button Content="ATALHOS DO TECLADO  ▾" Tag="PainelAtalhos" Click="MenuDeslizante_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,9" Margin="0,0,0,8" Background="#FF1A1A1A" Foreground="White" FontWeight="Bold" FontSize="12" BorderThickness="0" Cursor="Hand"/>
+                            <StackPanel x:Name="PainelAtalhos" Height="0" Opacity="0" Visibility="Collapsed">
                             <TextBlock Text="Selecione a caixa, aperte qualquer tecla e clique em OK para salvar a alteração. O Alt continua fazendo parte do atalho." Foreground="#FFAAAAAA" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,18"/>
                             <Grid Margin="0,0,0,12">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -285,6 +286,18 @@
                                 <Button x:Name="BtnPadraoAtalhos" Content="VOLTAR AO PADRÃO" Click="BtnPadraoAtalhos_Click" Width="170" Height="36" Background="#FF222222" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
                             </WrapPanel>
                             <TextBlock x:Name="TxtConfigStatus" Foreground="#FF888888" FontSize="12" TextWrapping="Wrap" Margin="0,16,0,0"/>
+                            </StackPanel>
+                            <Button Content="EDITAR  ▾" Tag="PainelEditar" Click="MenuDeslizante_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,9" Margin="0,0,0,8" Background="#FF1A1A1A" Foreground="White" FontWeight="Bold" FontSize="12" BorderThickness="0" Cursor="Hand"/>
+                            <StackPanel x:Name="PainelEditar" Height="0" Opacity="0" Visibility="Collapsed">
+                                <TextBlock Text="Posição da barra de botões" Foreground="White" FontSize="13" FontWeight="Bold" Margin="0,0,0,4"/>
+                                <TextBlock Text="Escolha onde a barra com Home, Personalização e Configurações fica na Janelinha" Foreground="#FFAAAAAA" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                                <WrapPanel>
+                                    <Button Content="Inferior" Tag="INFERIOR" Click="PosicaoBarra_Click" Width="100" Height="64" Margin="0,0,8,8" Background="#FF1A1A1A" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                                    <Button Content="Superior" Tag="SUPERIOR" Click="PosicaoBarra_Click" Width="100" Height="64" Margin="0,0,8,8" Background="#FF1A1A1A" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                                    <Button Content="Esquerda" Tag="ESQUERDA" Click="PosicaoBarra_Click" Width="100" Height="64" Margin="0,0,8,8" Background="#FF1A1A1A" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                                    <Button Content="Direita" Tag="DIREITA" Click="PosicaoBarra_Click" Width="100" Height="64" Margin="0,0,8,8" Background="#FF1A1A1A" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                                </WrapPanel>
+                            </StackPanel>
                         </StackPanel>
                     </Grid>
                 </Grid>
