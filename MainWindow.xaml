@@ -108,13 +108,14 @@
                                 <Button Grid.Column="1" Content="+ ADICIONAR" Click="BotaoAdicionar_Click" Margin="10,0,0,0" Padding="16,0" Height="34" Background="#FF222222" Foreground="White" FontWeight="Bold" BorderThickness="0" Cursor="Hand"/>
                             </Grid>
                             <WrapPanel x:Name="PastasHome"/>
+                            <WrapPanel x:Name="PastasDestino" Visibility="Collapsed" Margin="0,0,0,12"/>
                             <Button x:Name="BtnVoltarPastas" Content="← Voltar para as pastas" Click="BtnVoltarPastas_Click" Visibility="Collapsed" HorizontalAlignment="Left" Padding="12,7" Margin="0,0,0,12" Background="#FF222222" Foreground="White" BorderThickness="0" Cursor="Hand"/>
                             <ItemsControl x:Name="ListaHome">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Grid Width="110" Height="110" Margin="0,0,10,10">
-                                            <Button Tag="{Binding Caminho}" Click="BotaoApp_Click" Background="#FF1A1A1A" BorderThickness="0" Cursor="Hand">
+                                            <Button Tag="{Binding Caminho}" Click="BotaoApp_Click" PreviewMouseLeftButtonDown="CardApp_MouseDown" PreviewMouseMove="CardApp_MouseMove" Background="#FF1A1A1A" BorderThickness="0" Cursor="Hand">
                                                 <Button.Clip>
                                                     <PathGeometry>
                                                         <PathFigure StartPoint="22,0" IsClosed="True">

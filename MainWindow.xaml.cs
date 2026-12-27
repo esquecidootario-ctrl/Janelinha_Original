@@ -477,8 +477,10 @@ namespace MeuDesktop
             if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
             base.OnClosed(e);
         }
-        private string Classificar(string nome)
+        private string Classificar(string nome, string caminho = "")
         {
+            string c = (caminho ?? "").ToLower();
+            if (c.Contains("\\jogos\\") || c.Contains("\\games\\") || c.Contains("steamapps") || c.Contains("\\jogo\\")) return "Jogo";
             string n = nome.ToLower();
             if (n.Contains("hydra") || n.Contains("steam") || n.Contains("epic")) return "Loja";
             if (n.Contains("ds4") || n.Contains("rpcs3") || n.Contains("afterburner") || n.Contains("mem reduct") || n.Contains("nvidia")) return "Ferramenta";
@@ -493,15 +495,15 @@ namespace MeuDesktop
             {
                 string caminhoJson = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "jogos.json");
                 if (File.Exists(caminhoJson)) _todosApps = JsonSerializer.Deserialize<List<Jogo>>(File.ReadAllText(caminhoJson)) ?? new();
-                foreach (var j in _todosApps) { if (string.IsNullOrEmpty(j.Categoria)) j.Categoria = Classificar(j.Nome); j.Icone = PegarIcone(j); }
+                foreach (var j in _todosApps) { if (string.IsNullOrEmpty(j.Categoria) || j.Categoria == "Diario") j.Categoria = Classificar(j.Nome, j.Caminho); j.Icone = PegarIcone(j); }
                 SalvarApps();
             } catch { }
         }
         private string _pastaHomeAtual = null;
         private void AtualizarHome()
         {
+            if (!_traduzindoManga) TxtPerfilAtual.Text = $"Todos os apps • {_todosApps.Count} apps";
             MontarPastasHome();
-            ListaHome.ItemsSource = _todosApps; if (!_traduzindoManga) TxtPerfilAtual.Text = $"Todos os apps • {_todosApps.Count} apps";
         }
         private void AtualizarJogos()
         {
@@ -580,9 +582,8 @@ namespace MeuDesktop
             var dlg = new OpenFileDialog { Filter = "Apps (*.exe;*.lnk)|*.exe;*.lnk|Todos|*.*" };
             if (dlg.ShowDialog() != true) return;
             var novo = new Jogo { Nome = Path.GetFileNameWithoutExtension(dlg.FileName), Caminho = dlg.FileName };
-            if (TelaJogos.Visibility == Visibility.Visible) novo.Categoria = _subJogosAtual;
-            else if (TelaApps.Visibility == Visibility.Visible) novo.Categoria = _subAppsAtual;
-            else novo.Categoria = Classificar(novo.Nome);
+            if (_pastaHomeAtual != null) novo.Categoria = _pastaHomeAtual;
+            else novo.Categoria = Classificar(novo.Nome, novo.Caminho);
             _todosApps.Add(novo); novo.Icone = PegarIcone(novo); SalvarApps(); AtualizarHome(); AtualizarJogos(); AtualizarApps();
         }
         // HOME em pastas por categoria, como o menu Iniciar
@@ -603,11 +604,13 @@ namespace MeuDesktop
             {
                 PastasHome.Visibility = Visibility.Collapsed;
                 BtnVoltarPastas.Visibility = Visibility.Visible;
+                MontarPastasDestino();
                 ListaHome.Visibility = Visibility.Visible;
                 ListaHome.ItemsSource = baseApps.Where(a => a.Categoria == _pastaHomeAtual).ToList();
                 return;
             }
             BtnVoltarPastas.Visibility = Visibility.Collapsed;
+            PastasDestino.Visibility = Visibility.Collapsed;
             ListaHome.Visibility = Visibility.Collapsed;
             PastasHome.Visibility = Visibility.Visible;
             PastasHome.Children.Clear();
@@ -655,5 +658,43 @@ namespace MeuDesktop
             SendMessage(hwnd, 0xA1, (IntPtr)codigo, IntPtr.Zero);
         }
 
+
+        // Arrastar programa para outra pasta
+        private Point _inicioArrasto;
+        private void CardApp_MouseDown(object sender, MouseButtonEventArgs e) => _inicioArrasto = e.GetPosition(null);
+        private void CardApp_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (e.LeftButton != MouseButtonState.Pressed) return;
+            var atual = e.GetPosition(null);
+            if (Math.Abs(atual.X - _inicioArrasto.X) < 8 && Math.Abs(atual.Y - _inicioArrasto.Y) < 8) return;
+            string caminho = (string)((FrameworkElement)sender).Tag;
+            DragDrop.DoDragDrop((DependencyObject)sender, caminho, DragDropEffects.Move);
+        }
+        private void MontarPastasDestino()
+        {
+            PastasDestino.Visibility = Visibility.Visible;
+            PastasDestino.Children.Clear();
+            var pastas = new[] { ("Jogo", "Jogos"), ("Loja", "Lojas"), ("Ferramenta", "Ferramentas"), ("Diario", "Uso diário"), ("Raro", "Raros") };
+            foreach (var (categoria, nome) in pastas)
+            {
+                if (categoria == _pastaHomeAtual) continue;
+                var alvo = new Border
+                {
+                    Background = new SolidColorBrush(Color.FromRgb(26, 26, 26)), CornerRadius = new CornerRadius(8),
+                    Padding = new Thickness(14, 9, 14, 9), Margin = new Thickness(0, 0, 8, 8), AllowDrop = true,
+                    Child = new TextBlock { Text = "📁 " + nome, Foreground = Brushes.White, FontSize = 12 }
+                };
+                string destino = categoria;
+                alvo.Drop += (s2, e2) =>
+                {
+                    string caminho = (string)e2.Data.GetData(DataFormats.Text);
+                    var app = _todosApps.FirstOrDefault(a => a.Caminho == caminho);
+                    if (app == null) return;
+                    app.Categoria = destino;
+                    SalvarApps(); AtualizarHome();
+                };
+                PastasDestino.Children.Add(alvo);
+            }
+        }
     }
 }
