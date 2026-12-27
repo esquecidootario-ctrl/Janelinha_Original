@@ -215,11 +215,19 @@
                                 <Button Content="1. TELA DE LOADING  ▾" Tag="PainelLoading" Click="MenuDeslizante_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,9" Margin="0,0,0,8" Background="#FF1A1A1A" Foreground="White" FontWeight="Bold" FontSize="12" BorderThickness="0" Cursor="Hand"/>
                                 <StackPanel x:Name="PainelLoading" Height="0" Opacity="0" Visibility="Collapsed">
                                 <CheckBox x:Name="ChkTemLoading" Content="Este tema tem tela de loading" Foreground="White" Margin="0,0,0,8" Checked="EditorLoading_Mudou" Unchecked="EditorLoading_Mudou"/>
+                                <Border x:Name="MiniTelaLoading" Background="#FF0A0A0A" BorderBrush="#FF333333" BorderThickness="1" CornerRadius="8" Height="170" Margin="0,0,0,14">
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <TextBlock x:Name="TxtMiniLoading" Text="CARREGANDO..." Foreground="White" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                        <ProgressBar x:Name="BarraMiniLoading" Width="200" Height="6" Margin="0,14,0,6" Minimum="0" Maximum="100" Value="65" Background="#FF222222" Foreground="White" BorderThickness="0"/>
+                                        <TextBlock x:Name="TxtMiniLoadingPct" Text="65%" Foreground="#FFAAAAAA" FontSize="11" HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
                                 <Grid Margin="0,0,0,14">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="140"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" Margin="0,0,8,0"><TextBlock Text="Texto" Foreground="White" FontSize="11" Margin="0,0,0,4"/><TextBox x:Name="TxtTextoLoading" Height="32" Background="#FF1A1A1A" Foreground="White" BorderThickness="0" Padding="8,6" TextChanged="EditorLoading_Mudou"/></StackPanel>
-                                    <StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="Estilo" Foreground="White" FontSize="11" Margin="0,0,0,4"/><ComboBox x:Name="CmbEstiloLoading" Height="32" SelectionChanged="EditorLoading_Mudou"><ComboBoxItem Content="Barra"/><ComboBoxItem Content="Pontos"/><ComboBoxItem Content="Piscando"/></ComboBox></StackPanel>
-                                    <StackPanel Grid.Column="2"><TextBlock Text="Velocidade" Foreground="White" FontSize="11" Margin="0,0,0,4"/><ComboBox x:Name="CmbVelocidadeLoading" Height="32" SelectionChanged="EditorLoading_Mudou"><ComboBoxItem Content="Lenta"/><ComboBoxItem Content="Normal"/><ComboBoxItem Content="Rapida"/></ComboBox></StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="Estilo" Foreground="White" FontSize="11" Margin="0,0,0,4"/><ComboBox x:Name="CmbEstiloLoading" Height="32" SelectionChanged="EditorLoading_Mudou"><ComboBoxItem Content="Barra"/><ComboBoxItem Content="3 pontinhos"/><ComboBoxItem Content="Piscando"/><ComboBoxItem Content="Barra retrô"/><ComboBoxItem Content="Pontos"/></ComboBox></StackPanel>
+                                    <StackPanel Grid.Column="2"><TextBlock Text="Velocidade" Foreground="White" FontSize="11" Margin="0,0,0,4"/><ComboBox x:Name="CmbVelocidadeLoading" Height="32" IsEditable="True" SelectionChanged="EditorLoading_Mudou" TextBoxBase.TextChanged="EditorLoading_Mudou"><ComboBoxItem Content="Lenta 1,0x"/><ComboBoxItem Content="Normal 1,5x"/><ComboBoxItem Content="Rapida 2,0x"/></ComboBox>
+                                    <Slider x:Name="SldVelocidadeLoading" Minimum="0.25" Maximum="3" TickFrequency="0.25" IsSnapToTickEnabled="True" Margin="0,8,0,0" ValueChanged="SldVelocidade_ValueChanged"/></StackPanel>
                                 </Grid>
                                 </StackPanel>
                                 <Button Content="2. CORES DO TEMA  ▾" Tag="PainelCores" Click="MenuDeslizante_Click" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,9" Margin="0,0,0,8" Background="#FF1A1A1A" Foreground="White" FontWeight="Bold" FontSize="12" BorderThickness="0" Cursor="Hand"/>

@@ -57,6 +57,7 @@ namespace MeuDesktop
             public string TextoLoading { get; set; } = "CARREGANDO...";
             public string EstiloLoading { get; set; } = "Barra";
             public string VelocidadeLoading { get; set; } = "Normal";
+            public double VelocidadeNumero { get; set; } = 1.5;
             public List<string> PixelArt { get; set; } = new();
             public List<string> PixelArtQuadro2 { get; set; } = new();
             public bool PixelArtAnimada { get; set; } = false;
@@ -170,7 +171,9 @@ namespace MeuDesktop
             ChkTemLoading.IsChecked = criado.TemLoading;
             TxtTextoLoading.Text = criado.TextoLoading;
             foreach (ComboBoxItem item in CmbEstiloLoading.Items) if ((string)item.Content == criado.EstiloLoading) CmbEstiloLoading.SelectedItem = item;
-            foreach (ComboBoxItem item in CmbVelocidadeLoading.Items) if ((string)item.Content == criado.VelocidadeLoading) CmbVelocidadeLoading.SelectedItem = item;
+            CmbVelocidadeLoading.Text = criado.VelocidadeNumero.ToString("0,00", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")) + "x";
+            SldVelocidadeLoading.Value = Math.Max(0.25, Math.Min(3, criado.VelocidadeNumero));
+            AtualizarMiniTelaLoading(criado);
         }
 
         private void BtnNovoTema_Click(object sender, RoutedEventArgs e)
@@ -204,7 +207,7 @@ namespace MeuDesktop
         private void BtnSalvarTema_Click(object sender, RoutedEventArgs e)
         {
             if (_temaEditando == null) return;
-            SalvarTemasCriados(); RecriarBotoesMeusTemas(); AplicarTema(_temaEditando.Id);
+            SalvarTemasCriados(); RecriarBotoesMeusTemas(); AplicarTema(_temaEditando.Id); AtualizarMiniTelaLoading(_temaEditando);
         }
 
         private void BtnExcluirTema_Click(object sender, RoutedEventArgs e)
@@ -428,7 +431,7 @@ namespace MeuDesktop
                 try { var sb = (Storyboard)this.FindResource("AnimAbrir"); sb.Begin(this, true); } catch { }
                 return;
             }
-            int passo = criado.VelocidadeLoading == "Rapida" ? 10 : criado.VelocidadeLoading == "Lenta" ? 40 : 22;
+            int passo = Math.Max(5, (int)(33 / Math.Max(0.1, criado.VelocidadeNumero)));
             MainBorder.Visibility = Visibility.Visible; MainBorder.Opacity = 0;
             ConteudoPrincipal.Opacity = 1; Sidebar.Opacity = 1;
             BootOverlay.Background = Pincel(criado.CorFundo, "#FF0A0A0A");
@@ -441,7 +444,9 @@ namespace MeuDesktop
             for (int i = 0; i <= 100; i += 2)
             {
                 BarraCyber.Value = i; TxtCyberPct.Text = i + "%";
-                if (criado.EstiloLoading == "Pontos") TxtSystemOnline.Text = criado.TextoLoading + new string('.', i / 25 % 4);
+                if (criado.EstiloLoading == "3 pontinhos") TxtSystemOnline.Text = criado.TextoLoading + new string('.', i / 25 % 4);
+                if (criado.EstiloLoading == "Pontos") TxtSystemOnline.Text = criado.TextoLoading + "  " + string.Concat(Enumerable.Range(0, 4).Select(k => k == i / 25 % 4 ? "●" : "○"));
+                if (criado.EstiloLoading == "Barra retrô") TxtSystemOnline.Text = criado.TextoLoading + "  [" + new string('█', i / 10) + new string('░', 10 - i / 10) + "]";
                 if (criado.EstiloLoading == "Piscando") TxtSystemOnline.Opacity = (i / 10) % 2 == 0 ? 1 : 0.15;
                 await Task.Delay(passo);
             }
@@ -456,7 +461,12 @@ namespace MeuDesktop
             _temaEditando.TemLoading = ChkTemLoading.IsChecked == true;
             _temaEditando.TextoLoading = TxtTextoLoading.Text;
             _temaEditando.EstiloLoading = (CmbEstiloLoading.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Barra";
-            _temaEditando.VelocidadeLoading = (CmbVelocidadeLoading.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Normal";
+            string velTexto = CmbVelocidadeLoading.Text ?? "";
+            _temaEditando.VelocidadeLoading = velTexto;
+            var numeros = System.Text.RegularExpressions.Regex.Match(velTexto.Replace('.', ','), @"\d+,?\d*");
+            if (numeros.Success && double.TryParse(numeros.Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.GetCultureInfo("pt-BR"), out double vel))
+                _temaEditando.VelocidadeNumero = Math.Max(0.1, Math.Min(5, vel));
+            AtualizarMiniTelaLoading(_temaEditando);
         }
 
         // ---- Etapa 3: pixel art criada no programa (16x16, 1 ou 2 quadros) ----
@@ -696,6 +706,52 @@ namespace MeuDesktop
                 painel.BeginAnimation(FrameworkElement.HeightProperty, anim);
                 painel.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(180)));
             }
+        }
+
+        // Mini tela: mostra o loading salvo, so muda depois de salvar o tema
+        private void AtualizarMiniTelaLoading(TemaCriado criado)
+        {
+            MiniTelaLoading.Background = Pincel(criado.CorFundo, "#FF0A0A0A");
+            TxtMiniLoading.Text = criado.TemLoading ? criado.TextoLoading : "(sem tela de loading)";
+            TxtMiniLoading.Foreground = Pincel(criado.CorDestaque, "#FFFFFFFF");
+            BarraMiniLoading.Foreground = Pincel(criado.CorDestaque, "#FFFFFFFF");
+            BarraMiniLoading.Visibility = criado.TemLoading && criado.EstiloLoading == "Barra" ? Visibility.Visible : Visibility.Collapsed;
+            TxtMiniLoadingPct.Visibility = BarraMiniLoading.Visibility;
+            RodarMiniLoading(criado);
+        }
+
+        private System.Windows.Threading.DispatcherTimer _timerMiniLoading;
+        private int _miniLoadingPct = 0;
+
+        private void RodarMiniLoading(TemaCriado criado)
+        {
+            _timerMiniLoading?.Stop();
+            if (!criado.TemLoading) return;
+            int passo = Math.Max(10, (int)(98 / Math.Max(0.1, criado.VelocidadeNumero)));
+            _timerMiniLoading = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(passo) };
+            _timerMiniLoading.Tick += (s, e) =>
+            {
+                _miniLoadingPct = (_miniLoadingPct + 2) % 104;
+                int pct = Math.Min(_miniLoadingPct, 100);
+                BarraMiniLoading.Value = pct;
+                TxtMiniLoadingPct.Text = pct + "%";
+                if (criado.EstiloLoading == "3 pontinhos")
+                    TxtMiniLoading.Text = criado.TextoLoading + new string('.', pct / 25 % 4);
+                else if (criado.EstiloLoading == "Pontos")
+                    TxtMiniLoading.Text = criado.TextoLoading + "  " + string.Concat(Enumerable.Range(0, 4).Select(i => i == pct / 25 % 4 ? "●" : "○"));
+                else if (criado.EstiloLoading == "Barra retrô")
+                    TxtMiniLoading.Text = criado.TextoLoading + "  [" + new string('█', pct / 10) + new string('░', 10 - pct / 10) + "]";
+                else
+                    TxtMiniLoading.Text = criado.TextoLoading;
+                TxtMiniLoading.Opacity = criado.EstiloLoading == "Piscando" ? ((pct / 10) % 2 == 0 ? 1 : 0.15) : 1;
+            };
+            _timerMiniLoading.Start();
+        }
+
+        private void SldVelocidade_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_temaEditando == null || CmbVelocidadeLoading == null) return;
+            CmbVelocidadeLoading.Text = e.NewValue.ToString("0,00", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")) + "x";
         }
     }
 }
