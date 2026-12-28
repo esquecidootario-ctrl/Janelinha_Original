@@ -7,7 +7,9 @@ assets/wallpapers/
 
 # Dados pessoais de cada maquina (listas, perfis e escolhas salvas)
 jogos.json
-perfis.json
 tema.txt
 atalhos.json
 temas-criados.json
+posicao-barra.txt
+pastas.json
+fixados.json
