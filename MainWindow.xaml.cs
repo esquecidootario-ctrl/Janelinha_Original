@@ -48,8 +48,6 @@ namespace MeuDesktop
         private bool _saindoDeVerdade = false;
         private List<Jogo> _todosApps = new();
         private string _wallpaperTemp = "";
-        private string _subJogosAtual = "Jogo";
-        private string _subAppsAtual = "Diario";
         private string _temaAtual = "CYBERPUNK";
         private string _telaAtual = "HOME";
         private uint _vkAbrir = VK_A; private uint _vkFechar = VK_F; private uint _vkMinimizar = VK_M; private uint _vkExpandir = VK_ESPACO;
@@ -69,7 +67,7 @@ namespace MeuDesktop
             };
             CarregarAtalhos();
             CriarBandeja();
-            CarregarApps(); CarregarPosicaoBarra();
+            CarregarApps(); AtualizarHome(); CarregarPosicaoBarra();
             this.Visibility = Visibility.Visible;
             this.ShowInTaskbar = true;
             this.WindowState = WindowState.Normal;
@@ -78,7 +76,7 @@ namespace MeuDesktop
             this.MouseLeave += (s, e) => { RadarCursorLayer.Visibility = Visibility.Collapsed; };
             this.PreviewMouseMove += (s, e) => { if (_temaAtual == "RADAR") { var pp = e.GetPosition(this); Canvas.SetLeft(RadarCursorTri, pp.X - 9); Canvas.SetTop(RadarCursorTri, pp.Y - 4); RadarCursorLayer.Visibility = Visibility.Visible; } };
             _telaAtual = "HOME"; MostrarTela("HOME");
-            AtualizarJogos(); AtualizarApps();
+            
             string temaSalvo = "CYBERPUNK";
             try
             {
@@ -203,8 +201,6 @@ namespace MeuDesktop
         {
             TxtTitulo.Text = _telaAtual == "JOGOS" ? "JOGOS" : _telaAtual == "APPS" ? "OUTROS APPS" : _telaAtual == "PERFIS" ? "PERSONALIZAÇÃO" : _telaAtual == "CONFIG" ? "CONFIGURAÇÕES" : "HOME";
             TxtPerfilAtual.Text = $"Todos os apps • {_todosApps.Count} apps";
-            SubJogos.Content = "MEUS JOGOS"; SubLojas.Content = "LOJAS"; SubFerramentas.Content = "FERRAMENTAS P/ JOGAR"; BtnAddJogos.Content = "+ ADICIONAR";
-            SubDiario.Content = "USO DIÁRIO"; SubRaro.Content = "QUASE NÃO USO"; BtnAddApps.Content = "+ ADICIONAR";
             RestaurarPortuguesTemas();
         }
 
@@ -240,7 +236,7 @@ namespace MeuDesktop
             this.Cursor = Cursors.Arrow;
             ConteudoPrincipal.Opacity = 1; Sidebar.Opacity = 1;
             TemaAtualDef?.AplicarVisual?.Invoke();
-            AtualizarJogos(); AtualizarApps();
+            
             try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tema.txt"), tema); } catch { }
         }
 
@@ -249,13 +245,9 @@ namespace MeuDesktop
         {
             _telaAtual = tela;
             TelaHome.Visibility = tela == "HOME" ? Visibility.Visible : Visibility.Collapsed;
-            TelaJogos.Visibility = tela == "JOGOS" ? Visibility.Visible : Visibility.Collapsed;
-            TelaApps.Visibility = tela == "APPS" ? Visibility.Visible : Visibility.Collapsed;
             TelaPerfis.Visibility = tela == "PERFIS" ? Visibility.Visible : Visibility.Collapsed;
             TelaConfig.Visibility = tela == "CONFIG" ? Visibility.Visible : Visibility.Collapsed;
             BtnHome.Background = tela == "HOME" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF2A2A2A")) : Brushes.Transparent;
-            BtnJogos.Background = tela == "JOGOS" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF2A2A2A")) : Brushes.Transparent;
-            BtnApps.Background = tela == "APPS" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF2A2A2A")) : Brushes.Transparent;
             BtnPerfis.Background = tela == "PERFIS" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF2A2A2A")) : Brushes.Transparent;
             BtnConfig.Background = tela == "CONFIG" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF2A2A2A")) : Brushes.Transparent;
             if (_temaAtual == "MANGA")
@@ -266,8 +258,6 @@ namespace MeuDesktop
             else RestaurarPortuguesTotal();
         }
         private void BtnHome_Click(object sender, RoutedEventArgs e) => MostrarTela("HOME");
-        private void BtnJogos_Click(object sender, RoutedEventArgs e) => MostrarTela("JOGOS");
-        private void BtnApps_Click(object sender, RoutedEventArgs e) => MostrarTela("APPS");
         private void BtnPerfis_Click(object sender, RoutedEventArgs e) => MostrarTela("PERFIS");
         private void BtnConfig_Click(object sender, RoutedEventArgs e)
         {
@@ -505,45 +495,6 @@ namespace MeuDesktop
             if (!_traduzindoManga) TxtPerfilAtual.Text = $"Todos os apps • {_todosApps.Count} apps";
             MontarPastasHome();
         }
-        private void AtualizarJogos()
-        {
-            string busca = TxtBuscaJogos?.Text?.ToLower() ?? "";
-            var lista = _todosApps.Where(a => a.Categoria == _subJogosAtual).ToList();
-            if (!string.IsNullOrWhiteSpace(busca)) lista = lista.Where(a => a.Nome.ToLower().Contains(busca)).ToList();
-            ListaJogos.ItemsSource = lista;
-            if (_temaAtual == "MANGA")
-            {
-                SubJogos.Background = _subJogosAtual == "Jogo" ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubJogos.Foreground = Brushes.White;
-                SubLojas.Background = _subJogosAtual == "Loja" ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubLojas.Foreground = Brushes.White;
-                SubFerramentas.Background = _subJogosAtual == "Ferramenta" ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubFerramentas.Foreground = Brushes.White; return;
-            }
-            string corAtivo = ResolverCor(TemaAtualDef?.CorAtivo ?? "#FF4DB8FF");
-            SubJogos.Background = _subJogosAtual == "Jogo" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubJogos.Foreground = _subJogosAtual == "Jogo" ? Brushes.Black : Brushes.White;
-            SubLojas.Background = _subJogosAtual == "Loja" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubLojas.Foreground = _subJogosAtual == "Loja" ? Brushes.Black : Brushes.White;
-            SubFerramentas.Background = _subJogosAtual == "Ferramenta" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubFerramentas.Foreground = _subJogosAtual == "Ferramenta" ? Brushes.Black : Brushes.White;
-        }
-        private void SubJogos_Click(object sender, RoutedEventArgs e) { _subJogosAtual = "Jogo"; AtualizarJogos(); }
-        private void SubLojas_Click(object sender, RoutedEventArgs e) { _subJogosAtual = "Loja"; AtualizarJogos(); }
-        private void SubFerramentas_Click(object sender, RoutedEventArgs e) { _subJogosAtual = "Ferramenta"; AtualizarJogos(); }
-        private void TxtBuscaJogos_TextChanged(object sender, TextChangedEventArgs e) => AtualizarJogos();
-        private void AtualizarApps()
-        {
-            string busca = TxtBuscaApps?.Text?.ToLower() ?? "";
-            var lista = _todosApps.Where(a => a.Categoria == _subAppsAtual).ToList();
-            if (!string.IsNullOrWhiteSpace(busca)) lista = lista.Where(a => a.Nome.ToLower().Contains(busca)).ToList();
-            ListaApps.ItemsSource = lista;
-            if (_temaAtual == "MANGA")
-            {
-                SubDiario.Background = _subAppsAtual == "Diario" ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubDiario.Foreground = Brushes.White;
-                SubRaro.Background = _subAppsAtual == "Raro" ? Brushes.Black : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubRaro.Foreground = Brushes.White; return;
-            }
-            string corAtivo = ResolverCor(TemaAtualDef?.CorAtivo ?? "#FF4DB8FF");
-            SubDiario.Background = _subAppsAtual == "Diario" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubDiario.Foreground = _subAppsAtual == "Diario" ? Brushes.Black : Brushes.White;
-            SubRaro.Background = _subAppsAtual == "Raro" ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(corAtivo)) : new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF222222")); SubRaro.Foreground = _subAppsAtual == "Raro" ? Brushes.Black : Brushes.White;
-        }
-        private void SubDiario_Click(object sender, RoutedEventArgs e) { _subAppsAtual = "Diario"; AtualizarApps(); }
-        private void SubRaro_Click(object sender, RoutedEventArgs e) { _subAppsAtual = "Raro"; AtualizarApps(); }
-        private void TxtBuscaApps_TextChanged(object sender, TextChangedEventArgs e) => AtualizarApps();
         private ImageSource PegarIcone(Jogo jogo)
         {
             try
@@ -573,7 +524,7 @@ namespace MeuDesktop
             string caminho = b.Tag.ToString();
             var app = _todosApps.FirstOrDefault(a => a.Caminho == caminho); if (app == null) return;
             if (MessageBox.Show($"Remover '{app.Nome}' da janelinha?\n\nIsso NÃO desinstala o programa do seu PC, só tira ele daqui.", "Remover", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-            _todosApps.Remove(app); SalvarApps(); AtualizarHome(); AtualizarJogos(); AtualizarApps();
+            _todosApps.Remove(app); SalvarApps(); AtualizarHome(); 
         }
         private void BotaoFechar_Click(object sender, RoutedEventArgs e) => FecharJanelinha();
         private void BotaoMinimizar_Click(object sender, RoutedEventArgs e) => MinimizarJanelinha();
@@ -584,7 +535,7 @@ namespace MeuDesktop
             var novo = new Jogo { Nome = Path.GetFileNameWithoutExtension(dlg.FileName), Caminho = dlg.FileName };
             if (_pastaHomeAtual != null) novo.Categoria = _pastaHomeAtual;
             else novo.Categoria = Classificar(novo.Nome, novo.Caminho);
-            _todosApps.Add(novo); novo.Icone = PegarIcone(novo); SalvarApps(); AtualizarHome(); AtualizarJogos(); AtualizarApps();
+            _todosApps.Add(novo); novo.Icone = PegarIcone(novo); SalvarApps(); AtualizarHome(); 
         }
         // HOME em pastas por categoria, como o menu Iniciar
         private void MontarPastasHome()

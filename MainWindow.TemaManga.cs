@@ -44,8 +44,6 @@ namespace MeuDesktop
         private void ColocarTelaAtualEmJapones()
         {
             if (_telaAtual == "HOME") { TxtTitulo.Text = "ホーム"; TxtPerfilAtual.Text = "すべてのアプリ"; }
-            else if (_telaAtual == "JOGOS") { TxtTitulo.Text = "ゲーム"; SubJogos.Content = "私のゲーム"; SubLojas.Content = "店"; SubFerramentas.Content = "遊ぶためのツール"; BtnAddJogos.Content = "+ 追加"; }
-            else if (_telaAtual == "APPS") { TxtTitulo.Text = "アプリ"; SubDiario.Content = "毎日使う"; SubRaro.Content = "ほとんど使わない"; BtnAddApps.Content = "+ 追加"; }
             else if (_telaAtual == "PERFIS") { TxtTitulo.Text = "カスタマイズ"; TxtEstiloLabel.Text = "内蔵テーマ"; TxtMeusTemasLabel.Text = "マイテーマ"; TxtSemMeusTemas.Text = "まだテーマがありません。"; foreach (var tema in Temas) if (tema.Botao != null) tema.Botao.Content = tema.NomeJapones; }
         }
 
@@ -60,17 +58,10 @@ namespace MeuDesktop
             else if (_telaAtual == "JOGOS")
             {
                 TxtTitulo.Text = "ゲーム"; await Task.Delay(280); TxtTitulo.Text = "JOGOS";
-                SubJogos.Content = "私のゲーム"; await Task.Delay(220); SubJogos.Content = "MEUS JOGOS";
-                SubLojas.Content = "店"; await Task.Delay(220); SubLojas.Content = "LOJAS";
-                SubFerramentas.Content = "遊ぶためのツール"; await Task.Delay(220); SubFerramentas.Content = "FERRAMENTAS P/ JOGAR";
-                BtnAddJogos.Content = "+ 追加"; await Task.Delay(200); BtnAddJogos.Content = "+ ADICIONAR";
             }
             else if (_telaAtual == "APPS")
             {
                 TxtTitulo.Text = "アプリ"; await Task.Delay(280); TxtTitulo.Text = "OUTROS APPS";
-                SubDiario.Content = "毎日使う"; await Task.Delay(220); SubDiario.Content = "USO DIÁRIO";
-                SubRaro.Content = "ほとんど使わない"; await Task.Delay(220); SubRaro.Content = "QUASE NÃO USO";
-                BtnAddApps.Content = "+ 追加"; await Task.Delay(200); BtnAddApps.Content = "+ ADICIONAR";
             }
             else if (_telaAtual == "PERFIS")
             {
@@ -89,8 +80,6 @@ namespace MeuDesktop
         MainBorder.CornerRadius = new CornerRadius(12); MainBorder.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FFF5F5F0")); MainBorder.BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF000000")); MainBorder.BorderThickness = new Thickness(4);
         Sidebar.CornerRadius = new CornerRadius(12, 0, 0, 12); Sidebar.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#FF111111"));
         BootOverlay.Visibility = Visibility.Collapsed; MiranhaOverlay.Visibility = Visibility.Collapsed;
-        BtnAddJogos.Background = Brushes.Black; BtnAddJogos.Foreground = Brushes.White; BtnAddApps.Background = Brushes.Black; BtnAddApps.Foreground = Brushes.White;
-        TxtBuscaJogos.Background = Brushes.White; TxtBuscaJogos.Foreground = Brushes.Black; TxtBuscaApps.Background = Brushes.White; TxtBuscaApps.Foreground = Brushes.Black;
         }
     }
 }
