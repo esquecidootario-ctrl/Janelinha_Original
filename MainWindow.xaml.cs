@@ -47,7 +47,6 @@ namespace MeuDesktop
         private Forms.NotifyIcon _tray;
         private bool _saindoDeVerdade = false;
         private List<Jogo> _todosApps = new();
-        private string _wallpaperTemp = "";
         private string _temaAtual = "CYBERPUNK";
         private string _telaAtual = "HOME";
         private uint _vkAbrir = VK_A; private uint _vkFechar = VK_F; private uint _vkMinimizar = VK_M; private uint _vkExpandir = VK_ESPACO;
@@ -67,7 +66,7 @@ namespace MeuDesktop
             };
             CarregarAtalhos();
             CriarBandeja();
-            CarregarApps(); AtualizarHome(); CarregarPosicaoBarra();
+            CarregarApps(); AtualizarHome(); MontarFixados(); CarregarPosicaoBarra();
             this.Visibility = Visibility.Visible;
             this.ShowInTaskbar = true;
             this.WindowState = WindowState.Normal;
@@ -96,22 +95,6 @@ namespace MeuDesktop
             GarantirInicializacao();
         }
 
-        private string ResolverWallpaper(string caminho)
-        {
-            if (string.IsNullOrWhiteSpace(caminho)) return "";
-            try
-            {
-                if (File.Exists(caminho)) return Path.GetFullPath(caminho);
-                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-                string tentativa1 = Path.Combine(baseDir, caminho);
-                if (File.Exists(tentativa1)) return tentativa1;
-                string tentativa2 = Path.Combine(baseDir, "assets", "wallpapers", Path.GetFileName(caminho));
-                if (File.Exists(tentativa2)) return tentativa2;
-                string tentativa3 = Path.Combine(baseDir, "assets", "wallpapers", caminho);
-                if (File.Exists(tentativa3)) return tentativa3;
-            } catch { }
-            return caminho;
-        }
 
         private async void FecharJanelinha()
         {
@@ -565,7 +548,7 @@ namespace MeuDesktop
             ListaHome.Visibility = Visibility.Collapsed;
             PastasHome.Visibility = Visibility.Visible;
             PastasHome.Children.Clear();
-            var pastas = new[] { ("Jogo", "Jogos"), ("Loja", "Lojas"), ("Ferramenta", "Ferramentas"), ("Diario", "Uso diário"), ("Raro", "Raros") };
+            var pastas = CarregarPastas();
             foreach (var (categoria, nome) in pastas)
             {
                 var apps = baseApps.Where(a => a.Categoria == categoria).ToList();
@@ -585,8 +568,19 @@ namespace MeuDesktop
                     Cursor = Cursors.Hand, Tag = categoria
                 };
                 botao.Click += (s2, e2) => { _pastaHomeAtual = categoria; AtualizarHome(); };
-                PastasHome.Children.Add(botao);
+                var grade = new Grid();
+                grade.Children.Add(botao);
+                var btnEditar = new Button { Content = "✎", Width = 24, Height = 24, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 40, 0), Background = new SolidColorBrush(Color.FromRgb(51,51,51)), Foreground = Brushes.White, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, FontSize = 11 };
+                btnEditar.Click += (s2, e2) => RenomearPasta(categoria, nome);
+                grade.Children.Add(btnEditar);
+                var btnRemover = new Button { Content = "✕", Width = 24, Height = 24, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 16, 0), Background = new SolidColorBrush(Color.FromRgb(51,51,51)), Foreground = new SolidColorBrush(Color.FromRgb(170,170,170)), BorderThickness = new Thickness(0), Cursor = Cursors.Hand, FontSize = 10 };
+                btnRemover.Click += (s2, e2) => RemoverPasta(categoria, nome);
+                grade.Children.Add(btnRemover);
+                PastasHome.Children.Add(grade);
             }
+            var btnNova = new Button { Content = "+\nNova pasta", Width = 150, Height = 165, Margin = new Thickness(0, 0, 12, 12), Background = new SolidColorBrush(Color.FromRgb(26, 26, 26)), Foreground = Brushes.White, FontSize = 14, FontWeight = FontWeights.Bold, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
+            btnNova.Click += NovaPasta_Click;
+            PastasHome.Children.Add(btnNova);
         }
         private void TxtBuscaHome_TextChanged(object sender, TextChangedEventArgs e) => AtualizarHome();
         private void BtnVoltarPastas_Click(object sender, RoutedEventArgs e) { _pastaHomeAtual = null; AtualizarHome(); }
@@ -625,7 +619,7 @@ namespace MeuDesktop
         {
             PastasDestino.Visibility = Visibility.Visible;
             PastasDestino.Children.Clear();
-            var pastas = new[] { ("Jogo", "Jogos"), ("Loja", "Lojas"), ("Ferramenta", "Ferramentas"), ("Diario", "Uso diário"), ("Raro", "Raros") };
+            var pastas = CarregarPastas();
             foreach (var (categoria, nome) in pastas)
             {
                 if (categoria == _pastaHomeAtual) continue;
@@ -701,6 +695,133 @@ namespace MeuDesktop
                 string caminho = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "posicao-barra.txt");
                 if (File.Exists(caminho)) AplicarPosicaoBarra(File.ReadAllText(caminho).Trim());
             } catch { }
+        }
+
+        // Pastas editaveis da HOME
+        private System.Collections.Generic.List<(string, string)> CarregarPastas()
+        {
+            try
+            {
+                string caminho = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "pastas.json");
+                if (File.Exists(caminho))
+                {
+                    var lista = JsonSerializer.Deserialize<System.Collections.Generic.List<string[]>>(File.ReadAllText(caminho));
+                    if (lista != null && lista.Count > 0) return lista.Select(x => (x[0], x[1])).ToList();
+                }
+            } catch { }
+            return new System.Collections.Generic.List<(string, string)> { ("Jogo", "Jogos"), ("Loja", "Lojas"), ("Ferramenta", "Ferramentas"), ("Diario", "Uso diário"), ("Raro", "Raros") };
+        }
+        private void SalvarPastas(System.Collections.Generic.List<(string, string)> pastas)
+        {
+            try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "pastas.json"), JsonSerializer.Serialize(pastas.Select(x => new[] { x.Item1, x.Item2 }).ToList())); } catch { }
+        }
+        private string PedirNomePasta(string titulo, string atual)
+        {
+            var caixa = new TextBox { Text = atual, Margin = new Thickness(12), Height = 34, Padding = new Thickness(8, 6, 8, 6), FontSize = 14 };
+            var ok = new Button { Content = "OK", Width = 90, Height = 34, Margin = new Thickness(0, 0, 12, 12), HorizontalAlignment = HorizontalAlignment.Right, Background = new SolidColorBrush(Color.FromRgb(252, 238, 10)), Foreground = Brushes.Black, FontWeight = FontWeights.Bold, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
+            var painel = new StackPanel(); painel.Children.Add(caixa); painel.Children.Add(ok);
+            var janela = new Window { Title = titulo, Width = 320, Height = 150, WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = this, ResizeMode = ResizeMode.NoResize, Background = new SolidColorBrush(Color.FromRgb(18, 18, 18)), Content = painel };
+            string resultado = null;
+            ok.Click += (s2, e2) => { resultado = caixa.Text.Trim(); janela.Close(); };
+            caixa.KeyDown += (s2, e2) => { if (e2.Key == Key.Enter) { resultado = caixa.Text.Trim(); janela.Close(); } };
+            janela.ShowDialog();
+            return string.IsNullOrWhiteSpace(resultado) ? null : resultado;
+        }
+        private void NovaPasta_Click(object sender, RoutedEventArgs e)
+        {
+            string nome = PedirNomePasta("Nova pasta", "");
+            if (nome == null) return;
+            var pastas = CarregarPastas();
+            string id = "Pasta_" + DateTime.Now.Ticks;
+            pastas.Add((id, nome)); SalvarPastas(pastas); AtualizarHome();
+        }
+        private void RenomearPasta(string categoria, string nomeAtual)
+        {
+            string nome = PedirNomePasta("Renomear pasta", nomeAtual);
+            if (nome == null) return;
+            var pastas = CarregarPastas();
+            for (int i = 0; i < pastas.Count; i++) if (pastas[i].Item1 == categoria) pastas[i] = (categoria, nome);
+            SalvarPastas(pastas); AtualizarHome();
+        }
+        private void RemoverPasta(string categoria, string nome)
+        {
+            var pastas = CarregarPastas();
+            if (pastas.Count <= 1) { MessageBox.Show("Precisa sobrar pelo menos uma pasta.", "Janelinha"); return; }
+            if (MessageBox.Show("Remover a pasta " + nome + "? Os programas dela vão para outra pasta, nada é desinstalado.", "Janelinha", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            pastas.RemoveAll(x => x.Item1 == categoria);
+            string destino = pastas[0].Item1;
+            foreach (var a in _todosApps.Where(a => a.Categoria == categoria)) a.Categoria = destino;
+            SalvarApps(); SalvarPastas(pastas);
+            if (_pastaHomeAtual == categoria) _pastaHomeAtual = null;
+            AtualizarHome();
+        }
+
+        // Area de fixados embaixo da HOME
+        private System.Collections.Generic.List<string> CarregarFixados()
+        {
+            try
+            {
+                string caminho = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fixados.json");
+                if (File.Exists(caminho)) return JsonSerializer.Deserialize<System.Collections.Generic.List<string>>(File.ReadAllText(caminho)) ?? new();
+            } catch { }
+            return new System.Collections.Generic.List<string>();
+        }
+        private void SalvarFixados(System.Collections.Generic.List<string> lista)
+        {
+            try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fixados.json"), JsonSerializer.Serialize(lista)); } catch { }
+        }
+        private void BotaoFixar_Click(object sender, RoutedEventArgs e)
+        {
+            string caminho = (string)((Button)sender).Tag;
+            var lista = CarregarFixados();
+            if (!lista.Contains(caminho)) { lista.Add(caminho); SalvarFixados(lista); }
+            MontarFixados();
+        }
+        private void MontarFixados()
+        {
+            AreaFixados.Children.Clear();
+            foreach (string caminho in CarregarFixados())
+            {
+                var app = _todosApps.FirstOrDefault(a => a.Caminho == caminho);
+                if (app == null) continue;
+                var conteudo = new StackPanel();
+                conteudo.Children.Add(new Image { Source = app.Icone, Width = 36, Height = 36 });
+                conteudo.Children.Add(new TextBlock { Text = app.Nome, Foreground = Brushes.White, FontSize = 10, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap });
+                var botao = new Button { Content = conteudo, Width = 76, Height = 72, Margin = new Thickness(0, 0, 8, 4), Background = new SolidColorBrush(Color.FromRgb(26,26,26)), BorderThickness = new Thickness(0), Cursor = Cursors.Hand, Tag = caminho };
+                botao.Click += BotaoApp_Click;
+                var grade = new Grid();
+                grade.Children.Add(botao);
+                var remover = new Button { Content = "✕", Width = 18, Height = 18, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 10, 0), Background = new SolidColorBrush(Color.FromRgb(51,51,51)), Foreground = new SolidColorBrush(Color.FromRgb(170,170,170)), BorderThickness = new Thickness(0), Cursor = Cursors.Hand, FontSize = 9, Tag = caminho };
+                remover.Click += (s2, e2) => { var l = CarregarFixados(); l.Remove(caminho); SalvarFixados(l); MontarFixados(); };
+                grade.Children.Add(remover);
+                AreaFixados.Children.Add(grade);
+            }
+            var btnPin = new Button { Content = "📌", Width = 52, Height = 72, Margin = new Thickness(0, 0, 8, 4), Background = new SolidColorBrush(Color.FromRgb(26,26,26)), Foreground = Brushes.White, FontSize = 18, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, ToolTip = "Fixar um programa" };
+            btnPin.Click += FixarPelaArea_Click;
+            AreaFixados.Children.Add(btnPin);
+        }
+
+        private void FixarPelaArea_Click(object sender, RoutedEventArgs e)
+        {
+            var dialogo = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Escolha um programa para fixar",
+                Filter = "Programas e atalhos (*.exe;*.lnk)|*.exe;*.lnk|Todos os arquivos (*.*)|*.*",
+                Multiselect = true
+            };
+            if (dialogo.ShowDialog() != true) return;
+            var fixados = CarregarFixados();
+            foreach (string caminho in dialogo.FileNames)
+            {
+                if (!_todosApps.Any(a => a.Caminho == caminho))
+                {
+                    var novo = new Jogo { Nome = Path.GetFileNameWithoutExtension(caminho), Caminho = caminho, Categoria = Classificar(Path.GetFileNameWithoutExtension(caminho), caminho) };
+                    novo.Icone = PegarIcone(novo);
+                    _todosApps.Add(novo);
+                }
+                if (!fixados.Contains(caminho)) fixados.Add(caminho);
+            }
+            SalvarApps(); SalvarFixados(fixados); AtualizarHome(); MontarFixados();
         }
     }
 }
