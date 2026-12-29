@@ -4,8 +4,9 @@ obj/
 .vs/
 
 assets/wallpapers/
+assets/temas-criados/
 
-# Dados pessoais de cada maquina (listas, perfis e escolhas salvas)
+# Dados de cada maquina (listas e escolhas salvas)
 jogos.json
 tema.txt
 atalhos.json
@@ -13,3 +14,4 @@ temas-criados.json
 posicao-barra.txt
 pastas.json
 fixados.json
+erro.log
