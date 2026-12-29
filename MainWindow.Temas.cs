@@ -66,12 +66,14 @@ namespace MeuDesktop
         }
         private List<TemaCriado> _temasCriados = new();
         private TemaCriado _temaEditando;
+        private bool _excluindoTemaCodigo;
         private string CaminhoTemasCriados => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "temas-criados.json");
 
         private void CarregarTemasCriados()
         {
             try { if (File.Exists(CaminhoTemasCriados)) _temasCriados = JsonSerializer.Deserialize<List<TemaCriado>>(File.ReadAllText(CaminhoTemasCriados)) ?? new(); } catch { }
             foreach (var criado in _temasCriados) RegistrarTemaCriado(criado);
+            try { GetType().GetMethod("RegistrarTemaCodigo", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.Invoke(this, null); } catch { }
         }
         private void SalvarTemasCriados() { try { File.WriteAllText(CaminhoTemasCriados, JsonSerializer.Serialize(_temasCriados, new JsonSerializerOptions { WriteIndented = true })); } catch { } }
 
@@ -163,6 +165,7 @@ namespace MeuDesktop
 
         private void AbrirEditorTema(TemaCriado criado)
         {
+            _excluindoTemaCodigo = false;
             _temaEditando = criado;
             TxtNomeTema.Text = criado.Nome;
             TxtCorFundo.Text = criado.CorFundo; TxtCorBorda.Text = criado.CorBorda;
@@ -212,6 +215,36 @@ namespace MeuDesktop
 
         private void BtnExcluirTema_Click(object sender, RoutedEventArgs e)
         {
+            // Tema por codigo vive no arquivo MainWindow.TemaCodigo.cs:
+            // excluir e apagar esse arquivo e reabrir sem ele, igual a criacao.
+            if (_excluindoTemaCodigo)
+            {
+                try
+                {
+                    string pastaProjeto = null;
+                    var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+                    while (dir != null)
+                    {
+                        if (dir.GetFiles("*.csproj").Length > 0) { pastaProjeto = dir.FullName; break; }
+                        dir = dir.Parent;
+                    }
+                    if (pastaProjeto == null)
+                    {
+                        MessageBox.Show("Nao achei a pasta do projeto. Rode pelo dotnet run na pasta da Janelinha.", "Janelinha");
+                        return;
+                    }
+                    string arquivo = Path.Combine(pastaProjeto, "MainWindow.TemaCodigo.cs");
+                    if (File.Exists(arquivo)) File.Delete(arquivo);
+                    _excluindoTemaCodigo = false;
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c timeout /t 2 /nobreak >nul && dotnet run")
+                    {
+                        WorkingDirectory = pastaProjeto, CreateNoWindow = true, UseShellExecute = false
+                    });
+                    System.Windows.Application.Current.Shutdown();
+                }
+                catch (Exception ex) { MessageBox.Show("Não consegui excluir o tema por código:\n" + ex.Message, "Janelinha"); }
+                return;
+            }
             if (_temaEditando == null) return;
             _temasCriados.Remove(_temaEditando);
             Temas.RemoveAll(x => x.Id == _temaEditando.Id);
@@ -238,7 +271,11 @@ namespace MeuDesktop
                 string id = tema.Id;
                 botao.Click += (s, e) => AplicarTema(id);
                 tema.Botao = botao;
-                PainelTemas.Children.Add(LinhaTemaComCadeado(botao, () => { }));
+                PainelTemas.Children.Add(LinhaTemaComCadeado(botao, () =>
+                {
+                    _excluindoTemaCodigo = id.StartsWith("CODIGO_");
+                    if (_excluindoTemaCodigo) _temaEditando = null;
+                }));
             }
         }
 
@@ -685,7 +722,7 @@ namespace MeuDesktop
         private void MenuDeslizante_Click(object sender, RoutedEventArgs e)
         {
             string nome = (string)((Button)sender).Tag;
-            var painel = (StackPanel)this.FindName(nome); if (painel == null) return;
+            var painel = nome == "PainelLoading" ? PainelLoading : PainelCores;
             bool abrir = painel.Visibility != Visibility.Visible;
             if (abrir)
             {

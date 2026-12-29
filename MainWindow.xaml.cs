@@ -823,5 +823,227 @@ namespace MeuDesktop
             }
             SalvarApps(); SalvarFixados(fixados); AtualizarHome(); MontarFixados();
         }
+
+        // Area de codigo para criar temas (passo 1: editor + terminal)
+        private void BtnAreaCodigo_Click(object sender, RoutedEventArgs e)
+        {
+            var aviso = MessageBox.Show(
+                "Nesta área você cria temas escrevendo código.\n\n" +
+                "Cuidado ao baixar código de outras pessoas: um código malicioso pode fazer qualquer coisa no seu PC, não só mudar o visual da Janelinha. Só use código de quem você confia e, se souber, leia antes de rodar.\n\n" +
+                "Quer entrar mesmo assim?",
+                "Janelinha - área de código", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (aviso != MessageBoxResult.Yes) return;
+            AbrirAreaCodigo();
+        }
+        private void AbrirAreaCodigo()
+        {
+            var editor = new TextBox
+            {
+                AcceptsReturn = true, AcceptsTab = true, FontFamily = new FontFamily("Consolas"), FontSize = 13,
+                Background = new SolidColorBrush(Color.FromRgb(22,22,22)), Foreground = Brushes.White,
+                BorderThickness = new Thickness(0), Padding = new Thickness(10), Margin = new Thickness(12,12,12,8),
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Text = "// Código livre em C#: declare os campos como public static string\n// Ex.: public static string Nome = \"Meu tema\";\n// Tema por código - C#, JavaScript, Python ou CSS\n// Exemplos: Nome = \"Meu tema\";  |  nome: \"Meu tema\",  |  --fundo: #101820;\nNome = \"Meu tema\";\nFundo = \"#101820\";\nBorda = \"#00D4FF\";\nLateral = \"#16202A\";\nTexto = \"white\";\nDestaque = \"#00D4FF\";"
+            };
+            var saida = new TextBox
+            {
+                IsReadOnly = true, FontFamily = new FontFamily("Consolas"), FontSize = 12,
+                Background = new SolidColorBrush(Color.FromRgb(10,10,10)), Foreground = new SolidColorBrush(Color.FromRgb(140,255,170)),
+                BorderThickness = new Thickness(0), Padding = new Thickness(10), Margin = new Thickness(12,0,12,8), Height = 130,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Text = "Terminal da Janelinha. Digite um comando embaixo e aperte Enter."
+            };
+            var comando = new TextBox
+            {
+                FontFamily = new FontFamily("Consolas"), FontSize = 13, Height = 34,
+                Background = new SolidColorBrush(Color.FromRgb(26,26,26)), Foreground = Brushes.White,
+                BorderThickness = new Thickness(0), Padding = new Thickness(10,7,10,7), Margin = new Thickness(12,0,12,12)
+            };
+            comando.KeyDown += (s2, e2) =>
+            {
+                if (e2.Key != Key.Enter) return;
+                string cmd = comando.Text.Trim();
+                if (cmd.Length == 0) return;
+                comando.Text = "";
+                saida.AppendText("\n> " + cmd + "\n");
+                try
+                {
+                    var processo = new System.Diagnostics.Process
+                    {
+                        StartInfo = new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c " + cmd)
+                        {
+                            RedirectStandardOutput = true, RedirectStandardError = true,
+                            UseShellExecute = false, CreateNoWindow = true,
+                            WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory
+                        }
+                    };
+                    processo.Start();
+                    string texto = processo.StandardOutput.ReadToEnd() + processo.StandardError.ReadToEnd();
+                    processo.WaitForExit();
+                    saida.AppendText(texto.Length > 0 ? texto : "(sem saída)\n");
+                }
+                catch (Exception ex) { saida.AppendText("Erro: " + ex.Message + "\n"); }
+                saida.ScrollToEnd();
+            };
+            var btnAplicar = new Button { Content = "▶ APLICAR TEMA", Height = 38, Margin = new Thickness(12, 0, 12, 8), Background = new SolidColorBrush(Color.FromRgb(252, 238, 10)), Foreground = Brushes.Black, FontWeight = FontWeights.Bold, BorderThickness = new Thickness(0), Cursor = Cursors.Hand };
+            btnAplicar.Click += (s2, e2) =>
+            {
+                if (DetectarLinguagem(editor.Text) == "C#")
+                    AplicarCodigoLivreCSharp(editor.Text, saida);
+                else
+                    AplicarTemaPorCodigo(editor.Text, saida);
+            };
+            var rotuloLinguagem = new TextBlock { Text = "C#", Foreground = new SolidColorBrush(Color.FromRgb(136,136,136)), FontSize = 11, FontWeight = FontWeights.Bold, Margin = new Thickness(12, 10, 12, 0) };
+            editor.TextChanged += (s2, e2) => rotuloLinguagem.Text = DetectarLinguagem(editor.Text);
+            var painel = new DockPanel();
+            DockPanel.SetDock(rotuloLinguagem, Dock.Top);
+            painel.Children.Add(rotuloLinguagem);
+            DockPanel.SetDock(btnAplicar, Dock.Bottom);
+            DockPanel.SetDock(comando, Dock.Bottom);
+            DockPanel.SetDock(saida, Dock.Bottom);
+            painel.Children.Add(btnAplicar);
+            painel.Children.Add(comando);
+            painel.Children.Add(saida);
+            painel.Children.Add(editor);
+            var janela = new Window
+            {
+                Title = "Janelinha - criar tema por código", Width = 820, Height = 600,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = this,
+                Background = new SolidColorBrush(Color.FromRgb(18,18,18)), Content = painel
+            };
+            janela.Show();
+        }
+
+        private void AplicarTemaPorCodigo(string codigo, TextBox saida)
+        {
+            string Pegar(string campo)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(codigo, campo + @"\s*[:=]\s*[""']([^""']+)[""']");
+                return m.Success ? m.Groups[1].Value : null;
+            }
+            string PegarCss(string campo)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(codigo, "--" + campo + @"\s*:\s*([^;\s]+)");
+                return m.Success ? m.Groups[1].Value : null;
+            }
+            string nome = Pegar("Nome") ?? Pegar("nome") ?? "Tema por código";
+            var tema = new TemaCriado
+            {
+                Id = "CRIADO_" + DateTime.Now.Ticks,
+                Nome = nome,
+                CorFundo = Pegar("Fundo") ?? Pegar("fundo") ?? PegarCss("fundo") ?? "#121212",
+                CorBorda = Pegar("Borda") ?? Pegar("borda") ?? PegarCss("borda") ?? "#444444",
+                CorSidebar = Pegar("Lateral") ?? Pegar("lateral") ?? PegarCss("lateral") ?? "#1A1A1A",
+                CorTexto = Pegar("Texto") ?? Pegar("texto") ?? PegarCss("texto") ?? "white",
+                CorDestaque = Pegar("Destaque") ?? Pegar("destaque") ?? PegarCss("destaque") ?? "#4DB8FF"
+            };
+            _temasCriados.Add(tema);
+            RegistrarTemaCriado(tema);
+            SalvarTemasCriados();
+            RecriarBotoesMeusTemas();
+            AplicarTema(tema.Id);
+            saida.AppendText("\nTema \"" + nome + "\" aplicado e salvo em MEUS TEMAS.\n");
+            saida.ScrollToEnd();
+        }
+
+        private string DetectarLinguagem(string codigo)
+        {
+            if (System.Text.RegularExpressions.Regex.IsMatch(codigo, @"--[a-zA-Z-]+\s*:")) return "CSS";
+            if (System.Text.RegularExpressions.Regex.IsMatch(codigo, @"\b(nome|fundo|borda|lateral|texto|destaque)\s*:\s*[""']")) return "JAVASCRIPT";
+            if (codigo.Contains("'")) return "PYTHON";
+            if (codigo.Contains("using System") || codigo.Contains("namespace ") || codigo.Contains("partial class")) return "C#";
+            if (System.Text.RegularExpressions.Regex.IsMatch(codigo, @"\b(Nome|Fundo|Borda|Lateral|Texto|Destaque)\s*=")) return "C#";
+            return "CÓDIGO";
+        }
+
+        private void AplicarCodigoLivreCSharp(string codigo, TextBox saida)
+        {
+            try
+            {
+                string pastaProjeto = null;
+                var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+                while (dir != null)
+                {
+                    if (dir.GetFiles("*.csproj").Length > 0) { pastaProjeto = dir.FullName; break; }
+                    dir = dir.Parent;
+                }
+                if (pastaProjeto == null)
+                {
+                    saida.AppendText("\nNao achei a pasta do projeto. Rode pelo dotnet run na pasta da Janelinha.\n");
+                    saida.ScrollToEnd(); return;
+                }
+                string arquivo = Path.Combine(pastaProjeto, "MainWindow.TemaCodigo.cs");
+                string conteudo = codigo.Contains("partial class") ? codigo :
+                    "using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing System.Threading.Tasks;\nusing System.Windows;\nusing System.Windows.Controls;\nusing System.Windows.Input;\nusing System.Windows.Media;\nusing System.Windows.Media.Animation;\n\nnamespace MeuDesktop\n{\n    public partial class MainWindow\n    {\n" + codigo + "\n    }\n}\n";
+                // Renomeia metodos para nao duplicar tema que ja existe no projeto
+                conteudo = System.Text.RegularExpressions.Regex.Replace(conteudo,
+                    @"\b(AbrirJanelinha\w*|AplicarVisual\w*|ColocarTelaAtualEmJapones|TraduzirTelaAtual|RestaurarPortuguesTemas|AplicarCoresTexto|CriarPalitinhosMiranha|MainWindow_MouseMove|RadarDesligado|RadarLigado)\b", "$1Codigo");
+                // Registra o tema colado na lista MEUS TEMAS
+                var mVisual = System.Text.RegularExpressions.Regex.Match(conteudo, @"AplicarVisual(\w+)Codigo");
+                var mAbrir = System.Text.RegularExpressions.Regex.Match(conteudo, @"AbrirJanelinha(\w+)Codigo");
+                string nomeTema = mVisual.Success ? mVisual.Groups[1].Value : "Codigo";
+                conteudo += "\nnamespace MeuDesktop { public partial class MainWindow { private bool _temaCodigoRegistrado; private void RegistrarTemaCodigo() { if (_temaCodigoRegistrado) return; _temaCodigoRegistrado = true; Temas.Add(new TemaDef { Id = \"CODIGO_" + nomeTema.ToUpper() + "\", Nome = \"" + nomeTema + " (codigo)\", NomeJapones = \"" + nomeTema + "\", CorBotao = \"#FF222222\", CorTextoBotao = \"White\", CorAtivo = \"#FF4DB8FF\", AplicarVisual = " + (mVisual.Success ? "AplicarVisual" + nomeTema + "Codigo" : "() => { }") + ", Abrir = " + (mAbrir.Success ? "AbrirJanelinha" + nomeTema + "Codigo" : "null") + " }); } } }\n";
+                File.WriteAllText(arquivo, conteudo);
+                saida.AppendText("\nCodigo gravado em MainWindow.TemaCodigo.cs. Recompilando a Janelinha...\n");
+                var processo = new System.Diagnostics.Process
+                {
+                    StartInfo = new System.Diagnostics.ProcessStartInfo("dotnet", "build -v q --nologo -o bin\\TemaCodigo")
+                    {
+                        RedirectStandardOutput = true, RedirectStandardError = true,
+                        UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = pastaProjeto
+                    }
+                };
+                processo.Start();
+                string texto = processo.StandardOutput.ReadToEnd() + processo.StandardError.ReadToEnd();
+                processo.WaitForExit();
+                if (processo.ExitCode != 0)
+                {
+                    saida.AppendText("\nErro no codigo:\n" + texto + "\n");
+                    try { File.Delete(arquivo); } catch { }
+                }
+                else
+                {
+                    saida.AppendText("\nCompilou sem erros. Reabrindo a Janelinha com o tema novo...\n");
+                    saida.ScrollToEnd();
+                    System.Threading.Tasks.Task.Delay(800).ContinueWith(_ => Dispatcher.Invoke(() =>
+                    {
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c timeout /t 2 /nobreak >nul && dotnet run")
+                        {
+                            WorkingDirectory = pastaProjeto, CreateNoWindow = true, UseShellExecute = false
+                        });
+                        System.Windows.Application.Current.Shutdown();
+                    }));
+                }
+            }
+            catch (Exception ex) { saida.AppendText("\nErro: " + ex.Message + "\n"); }
+            saida.ScrollToEnd();
+        }
+        private string PrepararCodigoTema(string codigo)
+        {
+            bool tinhaEmbrulho = codigo.Contains("partial class");
+            // Tira embrulhos de arquivo de tema embutido
+            codigo = System.Text.RegularExpressions.Regex.Replace(codigo, @"(?m)^\s*using [^;]+;\s*$", "");
+            codigo = System.Text.RegularExpressions.Regex.Replace(codigo, @"namespace\s+\w+\s*\{", "");
+            codigo = System.Text.RegularExpressions.Regex.Replace(codigo, @"public\s+partial\s+class\s+MainWindow\s*\{", "");
+            // Pecas da janela sem janela. na frente ganham o prefixo
+            string[] pecas = { "AreaConteudo", "AreaFixados", "BarraCyber", "BarraManga", "BarraMiniLoading", "BarraMiranhaBorder", "BootOverlay", "BotoesBarra", "BtnAreaCodigo", "BtnConfig", "BtnExpandir", "BtnFechar", "BtnHome", "BtnMinimizar", "BtnNovoTema", "BtnPadraoAtalhos", "BtnPerfis", "BtnSalvarAtalhos", "BtnVoltarPastas", "ChkTemLoading", "CmbEstiloLoading", "CmbVelocidadeLoading", "ConteudoPrincipal", "GiroMiranha", "GiroMiranha2", "GradeBarra", "ImgPixelArtTema", "ImgTema", "ListaHome", "MainBorder", "MangaOverlay", "MiniGiro", "MiniMiranhaBall", "MiniTelaLoading", "MiranhaBarraWrap", "MiranhaLoadingRow", "MiranhaOverlay", "MiranhaTicksPanel", "PainelAtalhos", "PainelCores", "PainelEditar", "PainelEditorTema", "PainelLoading", "PainelMeusTemas", "PainelTemas", "PastasDestino", "PastasHome", "RadarBotaoBase", "RadarCursorLayer", "RadarCursorTri", "RadarGridCanvas", "RadarLayer", "RadarPulse1", "RadarPulse2", "RadarTopButton", "RadarTopButtonWrap", "Sidebar", "SldVelocidadeLoading", "TelaConfig", "TelaHome", "TelaPerfis", "TxtAtalhoAbrir", "TxtAtalhoExpandir", "TxtAtalhoFechar", "TxtAtalhoMinimizar", "TxtBuscaHome", "TxtConfigStatus", "TxtCorBorda", "TxtCorDestaque", "TxtCorFundo", "TxtCorSidebar", "TxtCorTexto", "TxtCyberPct", "TxtEstiloLabel", "TxtMangaJap", "TxtMangaPct", "TxtMangaPt", "TxtMeusTemasLabel", "TxtMiniLoading", "TxtMiniLoadingPct", "TxtMiranhaLoading", "TxtMiranhaPct", "TxtNomeTema", "TxtPerfilAtual", "TxtSemMeusTemas", "TxtSystemOnline", "TxtTextoLoading", "TxtTitulo" };
+            foreach (string peca in pecas)
+                codigo = System.Text.RegularExpressions.Regex.Replace(codigo, @"(?<![\w.])" + peca + @"\b", "janela." + peca);
+            // Metodo de visual do tema vira o Aplicar
+            codigo = System.Text.RegularExpressions.Regex.Replace(codigo,
+                @"(private|public|protected|internal)?\s*(async\s+)?(void|Task)\s+AplicarVisual\w*\s*\(\s*\)",
+                "public static async Task Aplicar(MainWindow janela)");
+            codigo = System.Text.RegularExpressions.Regex.Replace(codigo,
+                @"(private|public|protected|internal)?\s*(async\s+)?(void|Task)\s+Abrir\w*\s*\(\s*\)",
+                "public static async Task AbrirTema(MainWindow janela)");
+            // Membros de instancia viram static dentro da classe Tema
+            codigo = System.Text.RegularExpressions.Regex.Replace(codigo, @"(?m)^(\s*)(private|protected|internal)\s+(?!static)(async\s+)?", "$1$2 static $3");
+            codigo = System.Text.RegularExpressions.Regex.Replace(codigo, @"\bthis\.", "janela.");
+            codigo = System.Text.RegularExpressions.Regex.Replace(codigo, @"\.Begin\(this,", ".Begin(janela,");
+            string aparado = codigo.TrimEnd();
+            for (int i = 0; tinhaEmbrulho && i < 2 && aparado.EndsWith("}"); i++)
+                aparado = aparado.Substring(0, aparado.Length - 1).TrimEnd();
+            return aparado;
+        }
     }
 }
