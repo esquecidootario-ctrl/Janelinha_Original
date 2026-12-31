@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 <PropertyGroup>
   <OutputType>WinExe</OutputType>
@@ -12,6 +12,9 @@
   <Company>Janelinha</Company>
   <Description>Janelinha - seu desktop flutuante</Description>
   <Version>1.0.0</Version>
+  <!-- Sem isto, as DLLs nativas do WPF ficam soltas ao lado do exe e o
+       executavel unico morre ao abrir quando baixado sozinho. -->
+  <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
 </PropertyGroup>
 
   <ItemGroup>
