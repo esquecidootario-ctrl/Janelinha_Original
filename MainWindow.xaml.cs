@@ -851,7 +851,7 @@ namespace MeuDesktop
                 Background = new SolidColorBrush(Color.FromRgb(22,22,22)), Foreground = Brushes.White,
                 BorderThickness = new Thickness(0), Padding = new Thickness(10), Margin = new Thickness(12,12,12,8),
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Text = "// Código livre em C#: declare os campos como public static string\n// Ex.: public static string Nome = \"Meu tema\";\n// Tema por código - C#, JavaScript, Python ou CSS\n// Exemplos: Nome = \"Meu tema\";  |  nome: \"Meu tema\",  |  --fundo: #101820;\nNome = \"Meu tema\";\nFundo = \"#101820\";\nBorda = \"#00D4FF\";\nLateral = \"#16202A\";\nTexto = \"white\";\nDestaque = \"#00D4FF\";"
+                Text = "// Código livre em C#: declare os campos como public static string\n// Ex.: public static string Nome = \"Meu tema\";\n// Tema por código - C#, TypeScript, JavaScript, Python ou CSS\n// Exemplos: Nome = \"Meu tema\";  |  nome: \"Meu tema\",  |  --fundo: #101820;\nNome = \"Meu tema\";\nFundo = \"#101820\";\nBorda = \"#00D4FF\";\nLateral = \"#16202A\";\nTexto = \"white\";\nDestaque = \"#00D4FF\";"
             };
             var saida = new TextBox
             {
@@ -926,7 +926,7 @@ namespace MeuDesktop
         {
             string Pegar(string campo)
             {
-                var m = System.Text.RegularExpressions.Regex.Match(codigo, campo + @"\s*[:=]\s*[""']([^""']+)[""']");
+                var m = System.Text.RegularExpressions.Regex.Match(codigo, campo + @"(?:\s*:\s*string)?\s*[:=]\s*[""']([^""']+)[""']");
                 return m.Success ? m.Groups[1].Value : null;
             }
             string PegarCss(string campo)
@@ -957,6 +957,7 @@ namespace MeuDesktop
         private string DetectarLinguagem(string codigo)
         {
             if (System.Text.RegularExpressions.Regex.IsMatch(codigo, @"--[a-zA-Z-]+\s*:")) return "CSS";
+            if (System.Text.RegularExpressions.Regex.IsMatch(codigo, @":\s*string\b") || codigo.Contains("interface ")) return "TYPESCRIPT";
             if (System.Text.RegularExpressions.Regex.IsMatch(codigo, @"\b(nome|fundo|borda|lateral|texto|destaque)\s*:\s*[""']")) return "JAVASCRIPT";
             if (codigo.Contains("'")) return "PYTHON";
             if (codigo.Contains("using System") || codigo.Contains("namespace ") || codigo.Contains("partial class")) return "C#";
