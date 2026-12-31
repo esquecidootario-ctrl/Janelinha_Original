@@ -67,7 +67,7 @@ namespace MeuDesktop
         private List<TemaCriado> _temasCriados = new();
         private TemaCriado _temaEditando;
         private bool _excluindoTemaCodigo;
-        private string CaminhoTemasCriados => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "temas-criados.json");
+        private string CaminhoTemasCriados => Path.Combine(PastaPrograma, "temas-criados.json");
 
         private void CarregarTemasCriados()
         {
@@ -222,7 +222,7 @@ namespace MeuDesktop
                 try
                 {
                     string pastaProjeto = null;
-                    var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+                    var dir = new DirectoryInfo(PastaPrograma);
                     while (dir != null)
                     {
                         if (dir.GetFiles("*.csproj").Length > 0) { pastaProjeto = dir.FullName; break; }
@@ -655,7 +655,7 @@ namespace MeuDesktop
 
         private string CopiarImagemTema(string caminho)
         {
-            string pasta = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "temas-criados");
+            string pasta = Path.Combine(PastaPrograma, "assets", "temas-criados");
             Directory.CreateDirectory(pasta);
             string destino = Path.Combine(pasta, DateTime.Now.Ticks + Path.GetExtension(caminho));
             File.Copy(caminho, destino, true);
@@ -667,7 +667,7 @@ namespace MeuDesktop
             _temaComImagem = criado;
             string rel = _telaCheia && !string.IsNullOrEmpty(criado.ImagemGrande) ? criado.ImagemGrande : criado.ImagemPequena;
             if (string.IsNullOrEmpty(rel)) { ImgTema.Visibility = Visibility.Collapsed; return; }
-            string caminho = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, rel);
+            string caminho = Path.Combine(PastaPrograma, rel);
             if (!File.Exists(caminho)) { ImgTema.Visibility = Visibility.Collapsed; return; }
             ImgTema.Source = new BitmapImage(new Uri(caminho));
             ImgTema.Width = _telaCheia ? 420 : 140;

@@ -33,6 +33,10 @@ namespace MeuDesktop
     public partial class MainWindow : Window
     {
         private static Mutex _mutex;
+        // Pasta onde o Janelinha.exe esta de verdade. No executavel unico,
+        // o caminho antigo podia apontar para a pasta temporaria de extracao.
+        internal static string PastaPrograma =>
+            Path.GetDirectoryName(Environment.ProcessPath) ?? AppDomain.CurrentDomain.BaseDirectory;
         [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
         [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
         [DllImport("shell32.dll", CharSet = CharSet.Auto)] private static extern IntPtr SHGetFileInfo(string pszPath, uint dwFileAttributes, ref SHFILEINFO psfi, uint cbSizeFileInfo, uint uFlags);
@@ -56,11 +60,15 @@ namespace MeuDesktop
         public MainWindow()
         {
             bool criadoNovo; _mutex = new Mutex(true, "MeuDesktopUnico", out criadoNovo);
-            if (!criadoNovo) { Application.Current.Shutdown(); return; }
+            if (!criadoNovo)
+            {
+                MessageBox.Show("A Janelinha ja esta aberta. Procure o icone dela perto do relogio ou aperte Alt+A.", "Janelinha");
+                Application.Current.Shutdown(); return;
+            }
             InitializeComponent();
             Application.Current.DispatcherUnhandledException += (s2, e2) =>
             {
-                try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "erro.log"), e2.Exception.ToString()); } catch { }
+                try { File.WriteAllText(Path.Combine(PastaPrograma, "erro.log"), e2.Exception.ToString()); } catch { }
                 MessageBox.Show("Algo deu errado, mas o programa continua aberto:\n\n" + e2.Exception.Message + "\n\nDetalhes salvos em erro.log ao lado do programa.", "Janelinha");
                 e2.Handled = true;
             };
@@ -79,7 +87,7 @@ namespace MeuDesktop
             string temaSalvo = "CYBERPUNK";
             try
             {
-                string caminhoTema = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tema.txt");
+                string caminhoTema = Path.Combine(PastaPrograma, "tema.txt");
                 if (File.Exists(caminhoTema))
                 {
                     string lido = File.ReadAllText(caminhoTema).Trim().ToUpper();
@@ -220,7 +228,7 @@ namespace MeuDesktop
             ConteudoPrincipal.Opacity = 1; Sidebar.Opacity = 1;
             TemaAtualDef?.AplicarVisual?.Invoke();
             
-            try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tema.txt"), tema); } catch { }
+            try { File.WriteAllText(Path.Combine(PastaPrograma, "tema.txt"), tema); } catch { }
         }
 
 
@@ -278,7 +286,7 @@ namespace MeuDesktop
             caixa.Text = "Alt + " + NomeTecla(vk);
             TxtConfigStatus.Text = "Clique em OK para salvar a alteração.";
         }
-        private string CaminhoAtalhos() => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "atalhos.json");
+        private string CaminhoAtalhos() => Path.Combine(PastaPrograma, "atalhos.json");
         private void CarregarAtalhos()
         {
             try
@@ -401,7 +409,7 @@ namespace MeuDesktop
         {
             try
             {
-                string caminho = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "janelinha.ico");
+                string caminho = Path.Combine(PastaPrograma, "assets", "janelinha.ico");
                 if (File.Exists(caminho)) return new Drawing.Icon(caminho);
             }
             catch (Exception ex)
@@ -466,7 +474,7 @@ namespace MeuDesktop
         {
             try
             {
-                string caminhoJson = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "jogos.json");
+                string caminhoJson = Path.Combine(PastaPrograma, "jogos.json");
                 if (File.Exists(caminhoJson)) _todosApps = JsonSerializer.Deserialize<List<Jogo>>(File.ReadAllText(caminhoJson)) ?? new();
                 foreach (var j in _todosApps) { if (string.IsNullOrEmpty(j.Categoria) || j.Categoria == "Diario") j.Categoria = Classificar(j.Nome, j.Caminho); j.Icone = PegarIcone(j); }
                 SalvarApps();
@@ -482,7 +490,7 @@ namespace MeuDesktop
         {
             try
             {
-                string logoCustom = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logos", jogo.Nome.ToLower() + ".png");
+                string logoCustom = Path.Combine(PastaPrograma, "logos", jogo.Nome.ToLower() + ".png");
                 if (File.Exists(logoCustom)) return new BitmapImage(new Uri(logoCustom));
                 SHFILEINFO shinfo = new SHFILEINFO();
                 IntPtr res = SHGetFileInfo(jogo.Caminho, 0, ref shinfo, (uint)Marshal.SizeOf(shinfo), SHGFI_ICON | SHGFI_LARGEICON);
@@ -494,7 +502,7 @@ namespace MeuDesktop
             } catch { }
             return null;
         }
-        private void SalvarApps() { try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "jogos.json"), JsonSerializer.Serialize(_todosApps, new JsonSerializerOptions { WriteIndented = true })); } catch { } }
+        private void SalvarApps() { try { File.WriteAllText(Path.Combine(PastaPrograma, "jogos.json"), JsonSerializer.Serialize(_todosApps, new JsonSerializerOptions { WriteIndented = true })); } catch { } }
         private void BotaoApp_Click(object sender, RoutedEventArgs e)
         {
             var b = sender as Button; if (b?.Tag == null) return;
@@ -647,7 +655,7 @@ namespace MeuDesktop
         {
             string pos = (string)((Button)sender).Tag;
             AplicarPosicaoBarra(pos);
-            try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "posicao-barra.txt"), pos); } catch { }
+            try { File.WriteAllText(Path.Combine(PastaPrograma, "posicao-barra.txt"), pos); } catch { }
         }
         private void AplicarPosicaoBarra(string pos)
         {
@@ -692,7 +700,7 @@ namespace MeuDesktop
         {
             try
             {
-                string caminho = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "posicao-barra.txt");
+                string caminho = Path.Combine(PastaPrograma, "posicao-barra.txt");
                 if (File.Exists(caminho)) AplicarPosicaoBarra(File.ReadAllText(caminho).Trim());
             } catch { }
         }
@@ -702,7 +710,7 @@ namespace MeuDesktop
         {
             try
             {
-                string caminho = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "pastas.json");
+                string caminho = Path.Combine(PastaPrograma, "pastas.json");
                 if (File.Exists(caminho))
                 {
                     var lista = JsonSerializer.Deserialize<System.Collections.Generic.List<string[]>>(File.ReadAllText(caminho));
@@ -713,7 +721,7 @@ namespace MeuDesktop
         }
         private void SalvarPastas(System.Collections.Generic.List<(string, string)> pastas)
         {
-            try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "pastas.json"), JsonSerializer.Serialize(pastas.Select(x => new[] { x.Item1, x.Item2 }).ToList())); } catch { }
+            try { File.WriteAllText(Path.Combine(PastaPrograma, "pastas.json"), JsonSerializer.Serialize(pastas.Select(x => new[] { x.Item1, x.Item2 }).ToList())); } catch { }
         }
         private string PedirNomePasta(string titulo, string atual)
         {
@@ -761,14 +769,14 @@ namespace MeuDesktop
         {
             try
             {
-                string caminho = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fixados.json");
+                string caminho = Path.Combine(PastaPrograma, "fixados.json");
                 if (File.Exists(caminho)) return JsonSerializer.Deserialize<System.Collections.Generic.List<string>>(File.ReadAllText(caminho)) ?? new();
             } catch { }
             return new System.Collections.Generic.List<string>();
         }
         private void SalvarFixados(System.Collections.Generic.List<string> lista)
         {
-            try { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "fixados.json"), JsonSerializer.Serialize(lista)); } catch { }
+            try { File.WriteAllText(Path.Combine(PastaPrograma, "fixados.json"), JsonSerializer.Serialize(lista)); } catch { }
         }
         private void BotaoFixar_Click(object sender, RoutedEventArgs e)
         {
@@ -874,7 +882,7 @@ namespace MeuDesktop
                         {
                             RedirectStandardOutput = true, RedirectStandardError = true,
                             UseShellExecute = false, CreateNoWindow = true,
-                            WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory
+                            WorkingDirectory = PastaPrograma
                         }
                     };
                     processo.Start();
@@ -961,7 +969,7 @@ namespace MeuDesktop
             try
             {
                 string pastaProjeto = null;
-                var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+                var dir = new DirectoryInfo(PastaPrograma);
                 while (dir != null)
                 {
                     if (dir.GetFiles("*.csproj").Length > 0) { pastaProjeto = dir.FullName; break; }
